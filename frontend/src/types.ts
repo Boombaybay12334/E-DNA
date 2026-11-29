@@ -141,6 +141,23 @@ export interface SampleContext {
   parameters: MetaField[];
 }
 
+export interface CalibrationPoint {
+  binCenter: number;
+  binRange: string;
+  meanConfidence: number;
+  empiricalAccuracy: number;
+  count: number;
+  gap: number;
+}
+
+export interface CalibrationMetrics {
+  eceScore: number;
+  overClassificationRate: number;
+  baselineOverClassificationRate: number;
+  evaluationSamples: number;
+  curvePoints: CalibrationPoint[];
+}
+
 export interface Report {
   isDemoData: boolean;
   generatedAt: string;
@@ -151,4 +168,5 @@ export interface Report {
   asvs: Asv[];
   guildBreakdown?: GuildBreakdownEntry[];
   substrateIndices?: SubstrateIndices;
+  calibration?: CalibrationMetrics;
 }

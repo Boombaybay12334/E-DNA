@@ -1,5 +1,6 @@
 import type { Report, SampleType } from '../types';
 import { formatCoords, sampleTypeInfo, SAMPLE_TYPES } from '../lib/sampleTypes';
+import { exportBiom, exportDarwinCore } from '../lib/export';
 
 const fmtDateTime = (iso: string) => iso.replace('T', ' ').replace(/:00Z$/, ' UTC').replace(/Z$/, ' UTC');
 
@@ -29,6 +30,14 @@ export function ReportHeader({ report, onSampleType }: Props) {
         <span><strong>Marker</strong> {m.marker}</span>
         <span><strong>Reference DB</strong> {m.referenceDb}</span>
         <span><strong>Generated</strong> {fmtDateTime(report.generatedAt)}</span>
+        <span className="export-actions">
+          <button type="button" className="button small" onClick={() => exportBiom(report)}>
+            Export BIOM 2.1 (.json)
+          </button>
+          <button type="button" className="button small" onClick={() => exportDarwinCore(report)}>
+            Export Darwin Core (.zip)
+          </button>
+        </span>
       </p>
 
       <div className="context-grid">

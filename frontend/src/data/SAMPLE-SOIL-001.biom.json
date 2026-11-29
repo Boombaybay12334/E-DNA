@@ -1,0 +1,228 @@
+{
+  "id": "BIOM_SAMPLE-SOIL-001_1795935305",
+  "format": "Biological Observation Matrix 2.1.0",
+  "format_url": "http://biom-format.org",
+  "type": "OTU table",
+  "generated_by": "eDNA Analytics (edna-analytics-v1.0.0)",
+  "date": "2026-11-29T06:55:05.194206+00:00",
+  "rows": [
+    {
+      "id": "ASV_0001",
+      "metadata": {
+        "taxonomy": [
+          "Eukaryota",
+          "Fungi",
+          "Ascomycota",
+          "Sordariomycetes",
+          "Hypocreales",
+          "Nectriaceae",
+          "Fusarium",
+          "Fusarium oxysporum"
+        ],
+        "confidence": [
+          1.0,
+          1.0,
+          0.99,
+          0.98,
+          0.97,
+          0.96,
+          0.95,
+          0.93
+        ],
+        "guild": "Pathotroph",
+        "flags": []
+      }
+    },
+    {
+      "id": "ASV_0002",
+      "metadata": {
+        "taxonomy": [
+          "Eukaryota",
+          "Fungi",
+          "Ascomycota",
+          "Sordariomycetes",
+          "Hypocreales",
+          "Hypocreaceae",
+          "Trichoderma",
+          "Trichoderma harzianum"
+        ],
+        "confidence": [
+          1.0,
+          1.0,
+          0.99,
+          0.97,
+          0.95,
+          0.94,
+          0.92,
+          0.9
+        ],
+        "guild": "Saprotroph",
+        "flags": []
+      }
+    },
+    {
+      "id": "ASV_0003",
+      "metadata": {
+        "taxonomy": [
+          "Eukaryota",
+          "Fungi",
+          "Glomeromycota",
+          "Glomeromycetes",
+          "Glomerales",
+          "Glomeraceae",
+          "Unknown_Glomeraceae",
+          "Unknown_Species"
+        ],
+        "confidence": [
+          1.0,
+          0.99,
+          0.98,
+          0.96,
+          0.93,
+          0.89,
+          0.54,
+          0.3
+        ],
+        "guild": "Symbiotroph",
+        "flags": []
+      }
+    },
+    {
+      "id": "ASV_0004",
+      "metadata": {
+        "taxonomy": [
+          "Eukaryota",
+          "Fungi",
+          "Basidiomycota",
+          "Agaricomycetes",
+          "Agaricales",
+          "Agaricaceae",
+          "Agaricus",
+          "Agaricus bisporus"
+        ],
+        "confidence": [
+          1.0,
+          1.0,
+          0.99,
+          0.98,
+          0.96,
+          0.95,
+          0.92,
+          0.88
+        ],
+        "guild": "Saprotroph",
+        "flags": []
+      }
+    },
+    {
+      "id": "ASV_0005",
+      "metadata": {
+        "taxonomy": [
+          "Eukaryota",
+          "Fungi",
+          "Glomeromycota",
+          "Glomeromycetes",
+          "Glomerales",
+          "Glomeraceae",
+          "Rhizophagus",
+          "Rhizophagus irregularis"
+        ],
+        "confidence": [
+          1.0,
+          0.99,
+          0.98,
+          0.97,
+          0.95,
+          0.93,
+          0.91,
+          0.89
+        ],
+        "guild": "Symbiotroph",
+        "flags": []
+      }
+    },
+    {
+      "id": "ASV_0006",
+      "metadata": {
+        "taxonomy": [
+          "Eukaryota",
+          "Fungi",
+          "Ascomycota",
+          "Unknown_Class",
+          "Unknown_Order",
+          "Unknown_Family",
+          "Unknown_Genus",
+          "Unknown_Species"
+        ],
+        "confidence": [
+          0.95,
+          0.91,
+          0.78,
+          0.45,
+          0.3,
+          0.2,
+          0.1,
+          0.05
+        ],
+        "guild": "Unassigned",
+        "flags": []
+      }
+    }
+  ],
+  "columns": [
+    {
+      "id": "SAMPLE-SOIL-001",
+      "metadata": {
+        "project": "eDNA Biodiversity Assessment",
+        "sampleType": "soil",
+        "latitude": 54.321,
+        "longitude": 10.123,
+        "locality": "Field Station Alpha",
+        "collectedAt": "2026-11-29T06:55:04.982536+00:00",
+        "Site": "Agricultural Research Plot B",
+        "Soil depth": "0\u201310 cm",
+        "Land use": "Conventional tillage",
+        "pH": "6.4",
+        "Moisture": "22%"
+      }
+    }
+  ],
+  "matrix_type": "sparse",
+  "matrix_element_type": "int",
+  "shape": [
+    6,
+    1
+  ],
+  "data": [
+    [
+      0,
+      0,
+      9400
+    ],
+    [
+      1,
+      0,
+      5100
+    ],
+    [
+      2,
+      0,
+      3800
+    ],
+    [
+      3,
+      0,
+      2600
+    ],
+    [
+      4,
+      0,
+      1950
+    ],
+    [
+      5,
+      0,
+      850
+    ]
+  ]
+}

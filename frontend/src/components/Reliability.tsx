@@ -1,4 +1,4 @@
-import type { Report } from '../types';
+import type { CalibrationPoint, Report } from '../types';
 import { fmtInt, fmtPct, type AsvView, type ConfidenceBand, type DivergenceBand, type Filters } from '../lib/derive';
 import { BarRow, ConfidenceBadge, DivergenceBadge, Section } from './bits';
 
@@ -120,6 +120,114 @@ export function Reliability({ report, views, onDrill }: Props) {
           <div><dt>Pipeline</dt><dd className="mono">{m.pipelineVersion}</dd></div>
         </dl>
       </div>
+
+      {report.calibration && (
+        <div className="subsection">
+          <div className="subsection-head">
+            <h3>Model Calibration &amp; ECE Evaluation</h3>
+            <span className="muted small">
+              Evaluated on {report.calibration.evaluationSamples} held-out validation amplicons &amp; novel clades
+            </span>
+          </div>
+
+          <div className="two-col" style={{ marginTop: 12 }}>
+            <div>
+              <div className="calibration-kpis">
+                <div className="calib-kpi-card tone-good">
+                  <span className="kpi-title">Expected Calibration Error (ECE)</span>
+                  <span className="kpi-val mono">{report.calibration.eceScore.toFixed(3)}</span>
+                  <span className="kpi-sub muted small">Target: &lt; 0.050 (Well-calibrated probabilities)</span>
+                </div>
+                <div className="calib-kpi-card tone-mid">
+                  <span className="kpi-title">Over-Classification (E<sub>over</sub>)</span>
+                  <span className="kpi-val mono">{(report.calibration.overClassificationRate * 100).toFixed(1)}%</span>
+                  <span className="kpi-sub muted small">
+                    vs. closed-world baseline: {(report.calibration.baselineOverClassificationRate * 100).toFixed(0)}%
+                  </span>
+                </div>
+              </div>
+
+              <p className="muted small" style={{ marginTop: 12 }}>
+                <strong>Reliability Diagram Interpretation:</strong> A perfectly calibrated classifier follows the
+                dashed diagonal y = x (confidence matches observed accuracy). Points below the diagonal indicate
+                overconfidence; points above indicate underconfidence.
+              </p>
+            </div>
+
+            <div className="chart-wrap">
+              <CalibrationDiagram points={report.calibration.curvePoints} />
+            </div>
+          </div>
+        </div>
+      )}
     </Section>
+  );
+}
+
+function CalibrationDiagram({ points }: { points: CalibrationPoint[] }) {
+  const W = 320;
+  const H = 220;
+  const pad = 36;
+
+  const scale = (val: number) => pad + val * (W - 2 * pad);
+  const scaleY = (val: number) => H - pad - val * (H - 2 * pad);
+
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="chart" role="img" aria-label="Reliability Calibration Curve">
+      {/* Grid */}
+      {[0, 0.25, 0.5, 0.75, 1.0].map((t) => (
+        <g key={t}>
+          <line x1={pad} x2={W - pad} y1={scaleY(t)} y2={scaleY(t)} stroke="var(--border)" strokeWidth={1} />
+          <line x1={scale(t)} x2={scale(t)} y1={pad} y2={H - pad} stroke="var(--border)" strokeWidth={1} />
+          <text x={pad - 6} y={scaleY(t) + 4} textAnchor="end" className="tick mono small" fill="var(--ink-3)">
+            {t.toFixed(2)}
+          </text>
+          <text x={scale(t)} y={H - pad + 14} textAnchor="middle" className="tick mono small" fill="var(--ink-3)">
+            {t.toFixed(2)}
+          </text>
+        </g>
+      ))}
+
+      {/* Ideal diagonal y = x */}
+      <line
+        x1={scale(0)}
+        y1={scaleY(0)}
+        x2={scale(1)}
+        y2={scaleY(1)}
+        stroke="var(--border-strong)"
+        strokeDasharray="4 4"
+        strokeWidth={1.5}
+      />
+
+      {/* Calibration binned bars / gaps */}
+      {points.map((p: CalibrationPoint) => {
+        const x = scale(p.binCenter);
+        const yConf = scaleY(p.meanConfidence);
+        const yAcc = scaleY(p.empiricalAccuracy);
+        return (
+          <g key={p.binRange}>
+            <line x1={x} x2={x} y1={yConf} y2={yAcc} stroke="rgba(239, 68, 68, 0.6)" strokeWidth={3} />
+            <circle cx={x} cy={yAcc} r={4.5} fill="var(--accent)" stroke="var(--surface)" strokeWidth={1.5}>
+              <title>{`Bin: ${p.binRange}\nConf: ${(p.meanConfidence * 100).toFixed(1)}%\nAcc: ${(p.empiricalAccuracy * 100).toFixed(1)}%\nSamples: ${p.count}`}</title>
+            </circle>
+          </g>
+        );
+      })}
+
+      {/* Axis titles */}
+      <text x={W / 2} y={H - 4} textAnchor="middle" className="tick small" fill="var(--ink-2)">
+        Mean Predicted Confidence
+      </text>
+      <text
+        x={10}
+        y={H / 2}
+        textAnchor="middle"
+        className="tick small"
+        fill="var(--ink-2)"
+        transform={`rotate(-90 10 ${H / 2})`}
+      >
+        Empirical Accuracy
+      </text>
+    </svg>
   );
 }

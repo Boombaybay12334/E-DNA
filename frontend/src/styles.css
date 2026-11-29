@@ -321,6 +321,20 @@ a.app-nav-item:hover { color: var(--side-ink); background: rgb(255 255 255 / 0.0
   border: 1px solid var(--border);
 }
 
+/* ---------- Calibration & ECE Diagrams ---------- */
+.calibration-kpis { display: flex; flex-direction: column; gap: 10px; }
+.calib-kpi-card {
+  padding: 12px 14px; border: 1px solid var(--border); border-left: 4px solid var(--card-border, var(--border-strong));
+  border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow);
+  display: flex; flex-direction: column; gap: 2px;
+}
+.calib-kpi-card.tone-good { --card-border: var(--good); }
+.calib-kpi-card.tone-mid { --card-border: var(--mid); }
+.kpi-title { font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.kpi-val { font-size: 22px; font-weight: 700; color: var(--ink); line-height: 1.2; }
+.kpi-sub { margin-top: 4px; }
+.export-actions { margin-left: auto; display: inline-flex; gap: 8px; align-items: center; }
+
 .quality-strip {
   display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 20px; padding: 10px 14px;
   border: 1px solid var(--border); border-radius: var(--radius); font-size: 14px; background: var(--surface-2);
