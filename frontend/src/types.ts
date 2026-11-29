@@ -45,6 +45,23 @@ export interface Asv {
   topHits: ReferenceHit[];
   reasons: Reason[];
   flags: FlagCode[];
+  /** Ecological or trophic guild annotated by the pipeline. */
+  guild?: string;
+}
+
+export interface GuildBreakdownEntry {
+  guild: string;
+  reads: number;
+  readShare: number;
+  asvCount: number;
+}
+
+export interface SubstrateIndices {
+  abRatio: number;
+  logAbRatio: number;
+  ascoReads?: number;
+  basidioReads?: number;
+  status: string;
 }
 
 export interface QcStep {
@@ -111,4 +128,6 @@ export interface Report {
   qc: QcStep[];
   controls: ControlHit[];
   asvs: Asv[];
+  guildBreakdown?: GuildBreakdownEntry[];
+  substrateIndices?: SubstrateIndices;
 }

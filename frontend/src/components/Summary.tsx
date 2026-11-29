@@ -141,6 +141,27 @@ export function Summary({ report, views, onDrill }: Props) {
             <span className="diversity-card-value mono">{diversityStats.evenness.toFixed(3)}</span>
             <span className="diversity-card-sublabel">Equitability: H' / ln(S)</span>
           </div>
+
+          {report.substrateIndices && (
+            <div
+              className={`diversity-card ${
+                report.substrateIndices.status === 'Balanced Soil Matrix' ? 'tone-good' : 'tone-mid'
+              }`}
+            >
+              <span className="diversity-card-title">Soil / Substrate Health (A:B)</span>
+              <span className="diversity-card-value mono">{report.substrateIndices.abRatio.toFixed(2)}</span>
+              <span
+                className={`substrate-badge ${
+                  report.substrateIndices.status === 'Balanced Soil Matrix' ? 'badge-good' : 'badge-warn'
+                }`}
+              >
+                {report.substrateIndices.status}
+              </span>
+              <span className="diversity-card-sublabel">
+                Log-ratio (LR<sub>A:B</sub>): <strong className="mono">{report.substrateIndices.logAbRatio.toFixed(2)}</strong>
+              </span>
+            </div>
+          )}
         </div>
       </div>
 

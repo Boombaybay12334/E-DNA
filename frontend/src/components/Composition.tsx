@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import type { GuildBreakdownEntry } from '../types';
 import {
   composition, fmtCompact, fmtInt, fmtPct, rarefaction, richnessByRank, UNASSIGNED, type AsvView, type Filters,
 } from '../lib/derive';
@@ -9,12 +10,24 @@ interface Props {
   ranks: string[];
   /** Rank shown first; falls back to the top rank if the reference taxonomy doesn't have it. */
   initialRank: string;
+  guildBreakdown?: GuildBreakdownEntry[];
   onDrill: (patch: Partial<Filters>) => void;
 }
 
+const GUILD_COLORS: Record<string, string> = {
+  Symbiotroph: '#15803d',
+  Pathotroph: '#dc2626',
+  Saprotroph: '#d97706',
+  'Apex Predator': '#7e22ce',
+  Mesopredator: '#2563eb',
+  Planktivore: '#0d9488',
+  'Benthic Scavenger': '#ca8a04',
+  Unassigned: '#94a3b8',
+};
+
 const TOP_N = 8;
 
-export function Composition({ views, ranks, initialRank, onDrill }: Props) {
+export function Composition({ views, ranks, initialRank, guildBreakdown, onDrill }: Props) {
   const [rankIdx, setRankIdx] = useState(Math.max(0, ranks.indexOf(initialRank)));
   const [measure, setMeasure] = useState<'asvs' | 'reads'>('reads');
   const [showAll, setShowAll] = useState(false);
@@ -87,6 +100,43 @@ export function Composition({ views, ranks, initialRank, onDrill }: Props) {
           <RarefactionChart points={curve} />
         </div>
       </div>
+
+      {guildBreakdown && guildBreakdown.length > 0 && (
+        <div className="subsection">
+          <h3>Functional Guild Distribution</h3>
+          <p className="muted small">
+            Fractional read share across trophic and ecological modes (Genus match with Family fallback).
+          </p>
+          <div className="guild-stacked-bar" role="img" aria-label="Functional guild read share distribution">
+            {guildBreakdown.map((g) => (
+              <div
+                key={g.guild}
+                className="guild-segment"
+                style={{
+                  width: `${(g.readShare * 100).toFixed(2)}%`,
+                  backgroundColor: GUILD_COLORS[g.guild] ?? '#64748b',
+                }}
+                title={`${g.guild}: ${fmtPct(g.readShare * 100)} (${fmtInt(g.reads)} reads, ${fmtInt(g.asvCount)} ASVs)`}
+              />
+            ))}
+          </div>
+          <div className="guild-legend">
+            {guildBreakdown.map((g) => (
+              <div key={g.guild} className="guild-legend-item">
+                <span
+                  className="guild-swatch"
+                  style={{ backgroundColor: GUILD_COLORS[g.guild] ?? '#64748b' }}
+                  aria-hidden
+                />
+                <span className="guild-name">{g.guild}</span>
+                <span className="mono muted small">
+                  {fmtPct(g.readShare * 100)} ({fmtInt(g.asvCount)} ASVs)
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </Section>
   );
 }

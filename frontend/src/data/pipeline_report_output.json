@@ -1,41 +1,41 @@
 {
   "isDemoData": false,
-  "generatedAt": "2026-10-12T18:32:10.493702+00:00",
+  "generatedAt": "2026-11-25T16:41:54.657833+00:00",
   "sample": {
-    "sampleId": "SAMPLE-WATER-001",
+    "sampleId": "SAMPLE-SOIL-001",
     "project": "eDNA Biodiversity Assessment",
-    "sampleType": "water",
+    "sampleType": "soil",
     "latitude": 54.321,
     "longitude": 10.123,
     "locality": "Field Station Alpha",
-    "collectedAt": "2026-10-12T18:32:10.493714+00:00",
+    "collectedAt": "2026-11-25T16:41:54.657847+00:00",
     "details": [
       {
-        "label": "Water body",
-        "value": "North Sea / Coastal Transect"
+        "label": "Site",
+        "value": "Agricultural Research Plot B"
       },
       {
-        "label": "Depth",
-        "value": "15 m"
+        "label": "Soil depth",
+        "value": "0\u201310 cm"
       },
       {
-        "label": "Filter pore size",
-        "value": "0.45 \u00b5m"
+        "label": "Land use",
+        "value": "Conventional tillage"
       }
     ],
     "parameters": [
       {
-        "label": "Salinity",
-        "value": "34.8 PSU"
+        "label": "pH",
+        "value": "6.4"
       },
       {
-        "label": "Temperature",
-        "value": "11.2 \u00b0C"
+        "label": "Moisture",
+        "value": "22%"
       }
     ]
   },
   "methods": {
-    "marker": "12S marker amplicon",
+    "marker": "ITS2 marker amplicon",
     "primers": "Forward / Reverse Standard Primer Set",
     "referenceDb": "Curated Reference Library (MIDORI2 / SILVA / UNITE)",
     "classifier": "Hierarchical Calibrated Classifier",
@@ -74,23 +74,23 @@
   "qc": [
     {
       "label": "Raw read pairs",
-      "reads": 33362
+      "reads": 40862
     },
     {
       "label": "After primer trimming",
-      "reads": 29318
+      "reads": 35909
     },
     {
       "label": "After quality filtering",
-      "reads": 24807
+      "reads": 30384
     },
     {
       "label": "After merging + denoising",
-      "reads": 20806
+      "reads": 25483
     },
     {
       "label": "After chimera removal (in ASVs)",
-      "reads": 19350
+      "reads": 23700
     }
   ],
   "controls": [
@@ -104,7 +104,7 @@
     {
       "id": "ASV_0001",
       "sequence": "ACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGT",
-      "reads": 14200,
+      "reads": 9400,
       "calls": [
         {
           "rank": "Domain",
@@ -113,65 +113,66 @@
         },
         {
           "rank": "Kingdom",
-          "name": "Metazoa",
+          "name": "Fungi",
           "confidence": 1.0
         },
         {
           "rank": "Phylum",
-          "name": "Chordata",
+          "name": "Ascomycota",
           "confidence": 0.99
         },
         {
           "rank": "Class",
-          "name": "Actinopteri",
+          "name": "Sordariomycetes",
           "confidence": 0.98
         },
         {
           "rank": "Order",
-          "name": "Gadiformes",
+          "name": "Hypocreales",
           "confidence": 0.97
         },
         {
           "rank": "Family",
-          "name": "Gadidae",
+          "name": "Nectriaceae",
           "confidence": 0.96
         },
         {
           "rank": "Genus",
-          "name": "Gadus",
+          "name": "Fusarium",
           "confidence": 0.95
         },
         {
           "rank": "Species",
-          "name": "Gadus morhua",
-          "confidence": 0.94
+          "name": "Fusarium oxysporum",
+          "confidence": 0.93
         }
       ],
       "topHits": [
         {
-          "accession": "MOCK001",
-          "taxon": "Gadus morhua",
+          "accession": "SOIL001",
+          "taxon": "Fusarium oxysporum",
           "lineage": [
             "Eukaryota",
-            "Metazoa",
-            "Chordata",
-            "Actinopteri",
-            "Gadiformes",
-            "Gadidae",
-            "Gadus",
-            "Gadus morhua"
+            "Fungi",
+            "Ascomycota",
+            "Sordariomycetes",
+            "Hypocreales",
+            "Nectriaceae",
+            "Fusarium",
+            "Fusarium oxysporum"
           ],
-          "identity": 99.2,
+          "identity": 99.1,
           "coverage": 100
         }
       ],
       "reasons": [],
-      "flags": []
+      "flags": [],
+      "guild": "Pathotroph"
     },
     {
       "id": "ASV_0002",
       "sequence": "ACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGT",
-      "reads": 4200,
+      "reads": 5100,
       "calls": [
         {
           "rank": "Domain",
@@ -180,74 +181,279 @@
         },
         {
           "rank": "Kingdom",
-          "name": "Metazoa",
-          "confidence": 0.99
+          "name": "Fungi",
+          "confidence": 1.0
         },
         {
           "rank": "Phylum",
-          "name": "Chordata",
-          "confidence": 0.98
+          "name": "Ascomycota",
+          "confidence": 0.99
         },
         {
           "rank": "Class",
-          "name": "Chondrichthyes",
-          "confidence": 0.95
+          "name": "Sordariomycetes",
+          "confidence": 0.97
         },
         {
           "rank": "Order",
-          "name": "Squaliformes",
-          "confidence": 0.9
+          "name": "Hypocreales",
+          "confidence": 0.95
         },
         {
           "rank": "Family",
-          "name": "Somniosidae",
-          "confidence": 0.88
+          "name": "Hypocreaceae",
+          "confidence": 0.94
         },
         {
           "rank": "Genus",
-          "name": "Somniosus",
-          "confidence": 0.85
+          "name": "Trichoderma",
+          "confidence": 0.92
         },
         {
           "rank": "Species",
-          "name": "Somniosus microcephalus",
-          "confidence": 0.52
+          "name": "Trichoderma harzianum",
+          "confidence": 0.9
         }
       ],
       "topHits": [
         {
-          "accession": "MOCK002",
-          "taxon": "Somniosus pacificus",
+          "accession": "SOIL002",
+          "taxon": "Trichoderma harzianum",
           "lineage": [
             "Eukaryota",
-            "Metazoa",
-            "Chordata",
-            "Chondrichthyes",
-            "Squaliformes",
-            "Somniosidae",
-            "Somniosus",
-            "Somniosus pacificus"
+            "Fungi",
+            "Ascomycota",
+            "Sordariomycetes",
+            "Hypocreales",
+            "Hypocreaceae",
+            "Trichoderma",
+            "Trichoderma harzianum"
           ],
-          "identity": 95.1,
-          "coverage": 98
+          "identity": 98.4,
+          "coverage": 99
+        }
+      ],
+      "reasons": [],
+      "flags": [],
+      "guild": "Saprotroph"
+    },
+    {
+      "id": "ASV_0003",
+      "sequence": "ACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGT",
+      "reads": 3800,
+      "calls": [
+        {
+          "rank": "Domain",
+          "name": "Eukaryota",
+          "confidence": 1.0
+        },
+        {
+          "rank": "Kingdom",
+          "name": "Fungi",
+          "confidence": 0.99
+        },
+        {
+          "rank": "Phylum",
+          "name": "Glomeromycota",
+          "confidence": 0.98
+        },
+        {
+          "rank": "Class",
+          "name": "Glomeromycetes",
+          "confidence": 0.96
+        },
+        {
+          "rank": "Order",
+          "name": "Glomerales",
+          "confidence": 0.93
+        },
+        {
+          "rank": "Family",
+          "name": "Glomeraceae",
+          "confidence": 0.89
+        },
+        {
+          "rank": "Genus",
+          "name": "Unknown_Glomeraceae",
+          "confidence": 0.54
+        },
+        {
+          "rank": "Species",
+          "name": "Unknown_Species",
+          "confidence": 0.3
+        }
+      ],
+      "topHits": [
+        {
+          "accession": "SOIL003",
+          "taxon": "Uncultured Glomeraceae",
+          "lineage": [
+            "Eukaryota",
+            "Fungi",
+            "Glomeromycota",
+            "Glomeromycetes",
+            "Glomerales",
+            "Glomeraceae",
+            "Rhizophagus",
+            "Rhizophagus intraradices"
+          ],
+          "identity": 93.2,
+          "coverage": 97
         }
       ],
       "reasons": [
         {
           "code": "LOW_IDENTITY",
-          "detail": "Best reference match is 95.1%; assignment at Species requires \u2265 97.0%."
+          "detail": "Best reference match is 93.2%; assignment at Genus requires \u2265 94.0%."
         },
         {
           "code": "BELOW_CONFIDENCE",
-          "detail": "Classifier confidence at Species is 0.52, below cut-off 0.7."
+          "detail": "Classifier confidence at Genus is 0.54, below cut-off 0.7."
         }
       ],
-      "flags": []
+      "flags": [],
+      "guild": "Symbiotroph"
     },
     {
-      "id": "ASV_0003",
+      "id": "ASV_0004",
       "sequence": "ACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGT",
-      "reads": 950,
+      "reads": 2600,
+      "calls": [
+        {
+          "rank": "Domain",
+          "name": "Eukaryota",
+          "confidence": 1.0
+        },
+        {
+          "rank": "Kingdom",
+          "name": "Fungi",
+          "confidence": 1.0
+        },
+        {
+          "rank": "Phylum",
+          "name": "Basidiomycota",
+          "confidence": 0.99
+        },
+        {
+          "rank": "Class",
+          "name": "Agaricomycetes",
+          "confidence": 0.98
+        },
+        {
+          "rank": "Order",
+          "name": "Agaricales",
+          "confidence": 0.96
+        },
+        {
+          "rank": "Family",
+          "name": "Agaricaceae",
+          "confidence": 0.95
+        },
+        {
+          "rank": "Genus",
+          "name": "Agaricus",
+          "confidence": 0.92
+        },
+        {
+          "rank": "Species",
+          "name": "Agaricus bisporus",
+          "confidence": 0.88
+        }
+      ],
+      "topHits": [
+        {
+          "accession": "SOIL004",
+          "taxon": "Agaricus bisporus",
+          "lineage": [
+            "Eukaryota",
+            "Fungi",
+            "Basidiomycota",
+            "Agaricomycetes",
+            "Agaricales",
+            "Agaricaceae",
+            "Agaricus",
+            "Agaricus bisporus"
+          ],
+          "identity": 98.0,
+          "coverage": 100
+        }
+      ],
+      "reasons": [],
+      "flags": [],
+      "guild": "Saprotroph"
+    },
+    {
+      "id": "ASV_0005",
+      "sequence": "ACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGT",
+      "reads": 1950,
+      "calls": [
+        {
+          "rank": "Domain",
+          "name": "Eukaryota",
+          "confidence": 1.0
+        },
+        {
+          "rank": "Kingdom",
+          "name": "Fungi",
+          "confidence": 0.99
+        },
+        {
+          "rank": "Phylum",
+          "name": "Glomeromycota",
+          "confidence": 0.98
+        },
+        {
+          "rank": "Class",
+          "name": "Glomeromycetes",
+          "confidence": 0.97
+        },
+        {
+          "rank": "Order",
+          "name": "Glomerales",
+          "confidence": 0.95
+        },
+        {
+          "rank": "Family",
+          "name": "Glomeraceae",
+          "confidence": 0.93
+        },
+        {
+          "rank": "Genus",
+          "name": "Rhizophagus",
+          "confidence": 0.91
+        },
+        {
+          "rank": "Species",
+          "name": "Rhizophagus irregularis",
+          "confidence": 0.89
+        }
+      ],
+      "topHits": [
+        {
+          "accession": "SOIL005",
+          "taxon": "Rhizophagus irregularis",
+          "lineage": [
+            "Eukaryota",
+            "Fungi",
+            "Glomeromycota",
+            "Glomeromycetes",
+            "Glomerales",
+            "Glomeraceae",
+            "Rhizophagus",
+            "Rhizophagus irregularis"
+          ],
+          "identity": 98.7,
+          "coverage": 100
+        }
+      ],
+      "reasons": [],
+      "flags": [],
+      "guild": "Symbiotroph"
+    },
+    {
+      "id": "ASV_0006",
+      "sequence": "ACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGT",
+      "reads": 850,
       "calls": [
         {
           "rank": "Domain",
@@ -256,13 +462,13 @@
         },
         {
           "rank": "Kingdom",
-          "name": "Metazoa",
-          "confidence": 0.92
+          "name": "Fungi",
+          "confidence": 0.91
         },
         {
           "rank": "Phylum",
-          "name": "Chordata",
-          "confidence": 0.75
+          "name": "Ascomycota",
+          "confidence": 0.78
         },
         {
           "rank": "Class",
@@ -292,28 +498,62 @@
       ],
       "topHits": [
         {
-          "accession": "MOCK003",
-          "taxon": "Uncultured chordate",
+          "accession": "SOIL006",
+          "taxon": "Uncultured Ascomycota",
           "lineage": [
             "Eukaryota",
-            "Metazoa",
-            "Chordata"
+            "Fungi",
+            "Ascomycota"
           ],
-          "identity": 79.5,
-          "coverage": 90
+          "identity": 80.4,
+          "coverage": 91
         }
       ],
       "reasons": [
         {
           "code": "LOW_IDENTITY",
-          "detail": "Best reference match is 79.5%; assignment at Class requires \u2265 82.0%."
+          "detail": "Best reference match is 80.4%; assignment at Class requires \u2265 82.0%."
         },
         {
           "code": "BELOW_CONFIDENCE",
           "detail": "Classifier confidence at Class is 0.45, below cut-off 0.7."
         }
       ],
-      "flags": []
+      "flags": [],
+      "guild": "Unassigned"
     }
-  ]
+  ],
+  "guildBreakdown": [
+    {
+      "guild": "Pathotroph",
+      "reads": 9400,
+      "readShare": 0.396624,
+      "asvCount": 1
+    },
+    {
+      "guild": "Saprotroph",
+      "reads": 7700,
+      "readShare": 0.324895,
+      "asvCount": 2
+    },
+    {
+      "guild": "Symbiotroph",
+      "reads": 5750,
+      "readShare": 0.242616,
+      "asvCount": 2
+    },
+    {
+      "guild": "Unassigned",
+      "reads": 850,
+      "readShare": 0.035865,
+      "asvCount": 1
+    }
+  ],
+  "substrateIndices": {
+    "abRatio": 5.9016,
+    "logAbRatio": 1.7756,
+    "ascoReads": 15350,
+    "basidioReads": 2600,
+    "status": "Disturbed / High Ascomycota Skew"
+  }
 }

@@ -159,7 +159,7 @@ function ReportPage({ type, onSampleType }: { type: SampleType; onSampleType: (t
             <ReportHeader report={report} onSampleType={onSampleType} />
             <Summary report={report} views={views} onDrill={drill} />
             <Composition views={views} ranks={report.methods.ranks} initialRank={sampleTypeInfo(type).compositionRank}
-              onDrill={drill} />
+              guildBreakdown={report.guildBreakdown} onDrill={drill} />
             <UnresolvedCallout views={views} methods={report.methods} onDrill={drill} />
             <ResultsWorkspace views={views} rows={rows} methods={report.methods} sampleId={report.sample.sampleId}
               state={state} defaults={DEFAULTS.filters} setFilters={setFilters} update={update} onOpen={openAsv} />
