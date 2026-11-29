@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { buildTree, fmtInt, type AsvView, type Filters, type TreeNode } from '../lib/derive';
 import { ConfidenceBadge } from './bits';
+import { LinnaeanFlow } from './LinnaeanFlow';
 
 interface Props {
   rows: AsvView[];
@@ -16,6 +17,7 @@ export function TaxonomyTree({ rows, ranks, onShowInTable, onOpen }: Props) {
   // Nodes above this rank index are open, so 2 shows the tree down to Phylum.
   const [expandDepth, setExpandDepth] = useState(2);
   const [overrides, setOverrides] = useState<Map<string, boolean>>(new Map());
+  const [activeTab, setActiveTab] = useState<'flow' | 'tree'>('flow');
 
   const isOpen = (n: TreeNode) => overrides.get(n.key) ?? n.rankIdx < expandDepth;
   const toggle = (n: TreeNode) => setOverrides((m) => new Map(m).set(n.key, !isOpen(n)));
@@ -23,43 +25,66 @@ export function TaxonomyTree({ rows, ranks, onShowInTable, onOpen }: Props) {
 
   return (
     <div className="tree">
-      <div className="table-toolbar">
-        <label className="inline-control">
-          Show down to{' '}
-          <select value={expandDepth} onChange={(e) => expandTo(Number(e.target.value))}>
-            <option value={0}>Collapse all</option>
-            {ranks.slice(1).map((r, i) => <option key={r} value={i + 1}>{r}</option>)}
-          </select>
-        </label>
-        <span className="muted small">
-          Showing {fmtInt(rows.length)} ASVs that match the current filters. The bar shows the share of ASVs that stop at
-          that node and are not resolved further.
-        </span>
+      <div className="taxonomy-view-toggle">
+        <button
+          type="button"
+          className={`tab-btn ${activeTab === 'flow' ? 'active' : ''}`}
+          onClick={() => setActiveTab('flow')}
+        >
+          Linnaean Lineage Flow (Sunburst)
+        </button>
+        <button
+          type="button"
+          className={`tab-btn ${activeTab === 'tree' ? 'active' : ''}`}
+          onClick={() => setActiveTab('tree')}
+        >
+          Hierarchical Taxonomy Tree
+        </button>
       </div>
 
-      <div className="tree-head" aria-hidden>
-        <span>Taxon</span><span className="num">ASVs</span><span className="num">Reads</span><span>Stop here</span><span />
-      </div>
-      <ul className="tree-list" role="tree">
-        {roots.map((n) => (
-          <Node key={n.key} node={n} ranks={ranks} isOpen={isOpen} toggle={toggle}
-            onShowInTable={onShowInTable} onOpen={onOpen} />
-        ))}
-        {unresolved.length > 0 && (
-          <li role="treeitem" aria-selected={false}>
-            <div className="tree-row unresolved-row">
-              <span className="tree-name" style={{ paddingLeft: 4 }}>
-                <span className="twisty" />
-                <em>Unresolved: no Domain support</em>
-              </span>
-              <span className="num mono">{fmtInt(unresolved.length)}</span>
-              <span className="num mono">{fmtInt(unresolved.reduce((s, v) => s + v.asv.reads, 0))}</span>
-              <span />
-              <button type="button" className="link small" onClick={() => onShowInTable({ preset: 'unresolved' })}>Show in table</button>
-            </div>
-          </li>
-        )}
-      </ul>
+      {activeTab === 'flow' ? (
+        <LinnaeanFlow rows={rows} ranks={ranks} onSelectTaxon={onShowInTable} />
+      ) : (
+        <>
+          <div className="table-toolbar">
+            <label className="inline-control">
+              Show down to{' '}
+              <select value={expandDepth} onChange={(e) => expandTo(Number(e.target.value))}>
+                <option value={0}>Collapse all</option>
+                {ranks.slice(1).map((r, i) => <option key={r} value={i + 1}>{r}</option>)}
+              </select>
+            </label>
+            <span className="muted small">
+              Showing {fmtInt(rows.length)} ASVs that match the current filters. The bar shows the share of ASVs that stop at
+              that node and are not resolved further.
+            </span>
+          </div>
+
+          <div className="tree-head" aria-hidden>
+            <span>Taxon</span><span className="num">ASVs</span><span className="num">Reads</span><span>Stop here</span><span />
+          </div>
+          <ul className="tree-list" role="tree">
+            {roots.map((n) => (
+              <Node key={n.key} node={n} ranks={ranks} isOpen={isOpen} toggle={toggle}
+                onShowInTable={onShowInTable} onOpen={onOpen} />
+            ))}
+            {unresolved.length > 0 && (
+              <li role="treeitem" aria-selected={false}>
+                <div className="tree-row unresolved-row">
+                  <span className="tree-name" style={{ paddingLeft: 4 }}>
+                    <span className="twisty" />
+                    <em>Unresolved: no Domain support</em>
+                  </span>
+                  <span className="num mono">{fmtInt(unresolved.length)}</span>
+                  <span className="num mono">{fmtInt(unresolved.reduce((s, v) => s + v.asv.reads, 0))}</span>
+                  <span />
+                  <button type="button" className="link small" onClick={() => onShowInTable({ preset: 'unresolved' })}>Show in table</button>
+                </div>
+              </li>
+            )}
+          </ul>
+        </>
+      )}
     </div>
   );
 }

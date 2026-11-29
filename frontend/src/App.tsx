@@ -12,9 +12,12 @@ import { Composition } from './components/Composition';
 import { UnresolvedCallout } from './components/UnresolvedCallout';
 import { ResultsWorkspace } from './components/ResultsWorkspace';
 import { Reliability } from './components/Reliability';
+import { SiteComparison } from './components/SiteComparison';
 import { SequenceDrawer } from './components/SequenceDrawer';
 import { SectionNav, type NavItem } from './components/SectionNav';
 import { AppSidebar } from './components/AppSidebar';
+import betaOrdinationData from './data/beta_ordination_output.json';
+import type { BetaOrdinationPayload } from './types';
 
 // TODO: replace with a fetch of the pipeline's report JSON (same shape as `Report`).
 // Built lazily, once per sample type, so switching back is instant.
@@ -53,6 +56,7 @@ const NAV: NavItem[] = [
   { id: 'composition', label: 'Composition' },
   { id: 'unresolved', label: 'Unresolved & unrepresented' },
   { id: 'results', label: 'Results' },
+  { id: 'beta-diversity', label: 'Site ordination (β)' },
   { id: 'reliability', label: 'Reliability & methods' },
 ];
 const NAV_IDS = NAV.map((n) => n.id);
@@ -163,6 +167,7 @@ function ReportPage({ type, onSampleType }: { type: SampleType; onSampleType: (t
             <UnresolvedCallout views={views} methods={report.methods} onDrill={drill} />
             <ResultsWorkspace views={views} rows={rows} methods={report.methods} sampleId={report.sample.sampleId}
               state={state} defaults={DEFAULTS.filters} setFilters={setFilters} update={update} onOpen={openAsv} />
+            <SiteComparison data={betaOrdinationData as unknown as BetaOrdinationPayload} />
             <Reliability report={report} views={views} onDrill={drill} />
           </main>
         </div>

@@ -1,6 +1,6 @@
 {
   "isDemoData": false,
-  "generatedAt": "2026-11-25T16:41:54.657833+00:00",
+  "generatedAt": "2026-11-29T06:40:04.535141+00:00",
   "sample": {
     "sampleId": "SAMPLE-SOIL-001",
     "project": "eDNA Biodiversity Assessment",
@@ -8,7 +8,7 @@
     "latitude": 54.321,
     "longitude": 10.123,
     "locality": "Field Station Alpha",
-    "collectedAt": "2026-11-25T16:41:54.657847+00:00",
+    "collectedAt": "2026-11-29T06:40:04.535271+00:00",
     "details": [
       {
         "label": "Site",

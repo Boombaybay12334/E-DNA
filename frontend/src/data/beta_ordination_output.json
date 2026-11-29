@@ -1,0 +1,66 @@
+{
+  "sites": [
+    {
+      "site": "Native Forest",
+      "pc1": -0.4549,
+      "pc2": -0.1729,
+      "totalReads": 22850
+    },
+    {
+      "site": "Organic Farm",
+      "pc1": -0.3454,
+      "pc2": 0.1787,
+      "totalReads": 15600
+    },
+    {
+      "site": "Tilled Cropland",
+      "pc1": 0.3136,
+      "pc2": 0.0811,
+      "totalReads": 20950
+    },
+    {
+      "site": "Degraded Runoff",
+      "pc1": 0.4867,
+      "pc2": -0.087,
+      "totalReads": 31150
+    }
+  ],
+  "varianceExplained": {
+    "pc1": 87.18,
+    "pc2": 10.02
+  },
+  "dissimilarity": {
+    "sites": [
+      "Native Forest",
+      "Organic Farm",
+      "Tilled Cropland",
+      "Degraded Runoff"
+    ],
+    "matrix": [
+      [
+        0.0,
+        0.3784,
+        0.8128,
+        0.9519
+      ],
+      [
+        0.3784,
+        0.0,
+        0.6854,
+        0.8738
+      ],
+      [
+        0.8128,
+        0.6854,
+        0.0,
+        0.3033
+      ],
+      [
+        0.9519,
+        0.8738,
+        0.3033,
+        0.0
+      ]
+    ]
+  }
+}

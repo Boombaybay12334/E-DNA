@@ -64,6 +64,27 @@ export interface SubstrateIndices {
   status: string;
 }
 
+export interface OrdinationPoint {
+  site: string;
+  pc1: number;
+  pc2: number;
+  totalReads: number;
+}
+
+export interface DissimilarityMatrix {
+  sites: string[];
+  matrix: number[][];
+}
+
+export interface BetaOrdinationPayload {
+  sites: OrdinationPoint[];
+  varianceExplained: {
+    pc1: number;
+    pc2: number;
+  };
+  dissimilarity: DissimilarityMatrix;
+}
+
 export interface QcStep {
   label: string;
   reads: number;

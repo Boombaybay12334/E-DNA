@@ -279,6 +279,48 @@ a.app-nav-item:hover { color: var(--side-ink); background: rgb(255 255 255 / 0.0
 .guild-swatch { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
 .guild-name { font-weight: 600; color: var(--ink); }
 
+/* ---------- Linnaean Flow & Sunburst ---------- */
+.taxonomy-view-toggle {
+  display: flex; gap: 8px; margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 8px;
+}
+.tab-btn {
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; padding: 6px 14px;
+  font-size: 13px; font-weight: 500; cursor: pointer; color: var(--ink-2); transition: all 0.15s ease;
+}
+.tab-btn:hover { background: var(--surface); color: var(--ink); border-color: var(--border-strong); }
+.tab-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+
+.flow-container { margin-top: 8px; }
+.flow-head h4 { font-size: 15px; font-weight: 600; margin: 0 0 4px; }
+.flow-body { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(280px, 1fr); gap: 24px; align-items: start; margin-top: 12px; }
+@media (max-width: 900px) { .flow-body { grid-template-columns: minmax(0, 1fr); } }
+.sunburst-svg-wrap { display: flex; justify-content: center; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+.sunburst-chart { max-width: 440px; height: auto; }
+.flow-details { min-width: 0; }
+.flow-card { border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; background: var(--surface); box-shadow: var(--shadow); }
+.flow-card.placeholder { background: var(--surface-2); border-style: dashed; }
+.flow-taxon-title { font-size: 20px; font-weight: 700; margin: 4px 0 0; color: var(--ink); }
+.sunburst-legend { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
+.legend-row { display: flex; align-items: center; gap: 8px; }
+.swatch { width: 14px; height: 14px; border-radius: 3px; flex-shrink: 0; }
+
+/* ---------- PCoA Ordination & Beta Diversity ---------- */
+.pcoa-point { transition: r 0.15s ease, fill 0.15s ease; }
+.pcoa-point-group:hover .pcoa-point { r: 10px; fill: var(--accent); }
+.heatmap-wrap { overflow-x: auto; margin-top: 8px; border: 1px solid var(--border); border-radius: var(--radius); }
+.heatmap-table { width: 100%; border-collapse: collapse; }
+.heatmap-table th, .heatmap-table td { padding: 8px 10px; border: 1px solid var(--border); }
+.heatmap-cell { transition: transform 0.1s ease; }
+.heatmap-cell:hover { transform: scale(1.05); }
+.row-active th { background: var(--surface-2); font-weight: 700; }
+.text-center { text-align: center; }
+.heatmap-legend { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; font-size: 11px; }
+.heatmap-gradient-bar {
+  flex: 1; height: 8px; border-radius: 4px;
+  background: linear-gradient(to right, rgba(37, 99, 235, 0.15), rgba(126, 34, 206, 0.9));
+  border: 1px solid var(--border);
+}
+
 .quality-strip {
   display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 20px; padding: 10px 14px;
   border: 1px solid var(--border); border-radius: var(--radius); font-size: 14px; background: var(--surface-2);
