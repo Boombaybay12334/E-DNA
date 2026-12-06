@@ -369,16 +369,59 @@ export const SequenceDetailDrawer: React.FC<SequenceDetailDrawerProps> = ({
             </div>
           )}
 
-          {/* Reserved Contract Slots: Extras (Novelty & Nearest References) */}
+          {/* Novelty & OOD Diagnostics */}
           {sequence.extras?.novelty && (
-            <div className="p-4 bg-purple-50 border border-purple-200 rounded-xl space-y-1.5 shadow-2xs">
+            <div className="p-4 bg-purple-50 border border-purple-200 rounded-xl space-y-2 shadow-2xs">
               <div className="flex items-center gap-1.5 font-bold text-purple-950 text-xs">
                 <IconSparkles className="w-4 h-4 text-purple-600" />
-                <span>Candidate Novelty Indicator (Experimental Model Slot)</span>
+                <span>Novelty &amp; OOD Diagnostics</span>
               </div>
-              <div className="text-xs text-purple-900 space-y-0.5">
-                <p>Score: <span className="font-mono font-bold">{sequence.extras.novelty.score}</span></p>
-                <p>Method: <span className="font-mono">{sequence.extras.novelty.method}</span></p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-purple-900">
+                {sequence.extras.novelty.knn_1nn_similarity !== undefined &&
+                  sequence.extras.novelty.knn_1nn_similarity !== null && (
+                    <div className="p-2 bg-white/70 rounded-lg border border-purple-100">
+                      <span className="text-[10px] uppercase tracking-wider text-purple-600 block">
+                        kNN 1-NN Similarity
+                      </span>
+                      <span className="font-mono font-bold text-purple-950">
+                        {typeof sequence.extras.novelty.knn_1nn_similarity === 'number'
+                          ? sequence.extras.novelty.knn_1nn_similarity.toFixed(4)
+                          : String(sequence.extras.novelty.knn_1nn_similarity)}
+                      </span>
+                    </div>
+                  )}
+                {sequence.extras.novelty.score !== undefined &&
+                  sequence.extras.novelty.score !== null && (
+                    <div className="p-2 bg-white/70 rounded-lg border border-purple-100">
+                      <span className="text-[10px] uppercase tracking-wider text-purple-600 block">
+                        Novelty Score
+                      </span>
+                      <span className="font-mono font-bold text-purple-950">
+                        {typeof sequence.extras.novelty.score === 'number'
+                          ? sequence.extras.novelty.score.toFixed(4)
+                          : String(sequence.extras.novelty.score)}
+                      </span>
+                    </div>
+                  )}
+                {sequence.extras.novelty.putative_novel_genus !== undefined &&
+                  sequence.extras.novelty.putative_novel_genus !== null && (
+                    <div className="p-2 bg-white/70 rounded-lg border border-purple-100 sm:col-span-2">
+                      <span className="text-[10px] uppercase tracking-wider text-purple-600 block">
+                        Putative Novel Genus
+                      </span>
+                      <span className="font-mono font-bold text-purple-950">
+                        {String(sequence.extras.novelty.putative_novel_genus)}
+                      </span>
+                    </div>
+                  )}
+                {sequence.extras.novelty.method && (
+                  <div className="p-2 bg-white/70 rounded-lg border border-purple-100 sm:col-span-2">
+                    <span className="text-[10px] uppercase tracking-wider text-purple-600 block">
+                      Method
+                    </span>
+                    <span className="font-mono text-purple-900">{sequence.extras.novelty.method}</span>
+                  </div>
+                )}
               </div>
             </div>
           )}

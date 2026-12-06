@@ -61,7 +61,13 @@ export interface SequenceRecord {
   lineage: LineageEntry[];
   warnings: string[];
   extras?: {
-    novelty?: { score: number; method: string };
+    novelty?: {
+      score?: number;
+      method?: string;
+      knn_1nn_similarity?: number;
+      putative_novel_genus?: string | boolean | null;
+      [key: string]: unknown;
+    };
     nearest_references?: Array<{ reference_id: string; distance: number }>;
     [key: string]: unknown;
   };

@@ -333,7 +333,8 @@ export async function reapplyThresholdToResult(
 }
 
 /**
- * Creates an Analysis Run entity in the SQLite database by uploading a FASTA file.
+ * Creates an Analysis Run entity in the backend database by uploading a FASTA file
+ * and triggers ML classification when configured (allowing up to 300,000 ms for GPU inference).
  * Returns the saved RunDetailResponse containing run metadata, QC warnings, errors, and sequence sample.
  */
 export async function createAnalysisRun(
@@ -359,10 +360,15 @@ export async function createAnalysisRun(
     formData.append('target_group', options.target_group);
   }
 
+  const controller = new AbortController();
+  const timeoutMs = 300_000;
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
   try {
     const res = await fetch(url, {
       method: 'POST',
       body: formData,
+      signal: controller.signal,
     });
 
     const data = await res.json().catch(() => null);
@@ -377,8 +383,13 @@ export async function createAnalysisRun(
 
     return data as RunDetailResponse;
   } catch (err: unknown) {
+    if (err instanceof Error && err.name === 'AbortError') {
+      throw new Error('Classification request timed out after 300 seconds.');
+    }
     if (err instanceof Error) throw err;
     throw new Error(`Network error connecting to eDNA backend at ${API_BASE_URL}.`);
+  } finally {
+    clearTimeout(timeoutId);
   }
 }
 

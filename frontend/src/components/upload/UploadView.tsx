@@ -4,6 +4,7 @@ import { SAMPLE_18S_V4_FASTA } from '../../lib/fasta';
 import {
   validateFastaFile,
   createAnalysisRun,
+  fetchRunClassificationResult,
   fetchRunSequences,
   createUnclassifiedResultFromRun,
   type ValidateFastaResponse,
@@ -87,7 +88,7 @@ export const UploadView: React.FC<UploadViewProps> = ({ onRunCreated, defaultTau
     setApiError(null);
 
     try {
-      // 1. Create persistent run in SQLite database via POST /api/runs
+      // 1. Create persistent run in database and run ML classification via POST /api/runs
       const runDetail = await createAnalysisRun(currentFile, {
         threshold_tau: tau,
         reference_database: 'PR2 v5.0.0',
@@ -96,12 +97,16 @@ export const UploadView: React.FC<UploadViewProps> = ({ onRunCreated, defaultTau
         target_group: 'eukaryotes',
       });
 
-      // 2. Query persistent sequence records from GET /api/runs/{run_id}/sequences
-      const seqsResponse = await fetchRunSequences(runDetail.run_id, 200, 0);
-      const seqItems = seqsResponse.sequences || seqsResponse.items || [];
-
-      // 3. Construct contract-compliant unclassified result representation
-      const newResult = createUnclassifiedResultFromRun(runDetail, seqItems);
+      // 2. When ML classification completed, fetch the stored Contract v1.0 results
+      let newResult: ClassificationResult;
+      if (runDetail.classification_status === 'completed') {
+        newResult = await fetchRunClassificationResult(runDetail.run_id);
+      } else {
+        // Fallback when ML service is unavailable or unconfigured
+        const seqsResponse = await fetchRunSequences(runDetail.run_id, 200, 0);
+        const seqItems = seqsResponse.sequences || seqsResponse.items || [];
+        newResult = createUnclassifiedResultFromRun(runDetail, seqItems);
+      }
 
       if (onRunCreated) {
         onRunCreated(newResult);
@@ -189,9 +194,19 @@ export const UploadView: React.FC<UploadViewProps> = ({ onRunCreated, defaultTau
               : 'Backend Validation'}
           </span>
         </div>
-        <div className="flex items-center gap-2.5 p-3 rounded-xl bg-slate-50 text-slate-400">
-          <span className="w-5 h-5 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center font-mono text-[10px]">3</span>
-          <span>Run 18S Classifier (Pending)</span>
+        <div className={`flex items-center gap-2.5 p-3 rounded-xl transition-colors ${
+          isCreatingRun
+            ? 'bg-amber-50 border border-amber-200 text-amber-900 font-semibold animate-pulse'
+            : 'bg-slate-50 text-slate-500'
+        }`}>
+          <span className={`w-5 h-5 rounded-full flex items-center justify-center font-mono text-[10px] ${
+            isCreatingRun ? 'bg-amber-600 text-white' : 'bg-slate-200 text-slate-600'
+          }`}>3</span>
+          <span>
+            {isCreatingRun
+              ? 'Classifying with RiNALMo-HierAttn...'
+              : 'Classify with RiNALMo-HierAttn'}
+          </span>
         </div>
       </div>
 
@@ -562,7 +577,9 @@ export const UploadView: React.FC<UploadViewProps> = ({ onRunCreated, defaultTau
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-500">
-                  Ready to persist Analysis Run in SQLite database. (ML classifier pending integration)
+                  {isCreatingRun
+                    ? 'Validating & classifying sequences with RiNALMo-HierAttn (15–60s)...'
+                    : 'Ready to persist Analysis Run and classify sequences with RiNALMo-HierAttn.'}
                 </p>
               </div>
             ) : (
@@ -589,12 +606,12 @@ export const UploadView: React.FC<UploadViewProps> = ({ onRunCreated, defaultTau
               {isCreatingRun ? (
                 <>
                   <IconRefreshCw className="w-3.5 h-3.5 animate-spin" />
-                  <span>Creating Run in SQLite...</span>
+                  <span>Validating &amp; classifying sequences with RiNALMo-HierAttn (15–60s)...</span>
                 </>
               ) : (
                 <>
                   <IconDna className="w-4 h-4" />
-                  <span>Create Analysis Run</span>
+                  <span>Create &amp; Classify Analysis Run</span>
                 </>
               )}
             </button>
