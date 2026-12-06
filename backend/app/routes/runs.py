@@ -237,7 +237,14 @@ async def create_analysis_run(
                 exc,
                 exc_info=True,
             )
-            db.rollback()
+            try:
+                db.rollback()
+            except Exception as rb_exc:
+                logger.warning(
+                    "Session rollback after ML failure failed (likely idle SSL drop): %s",
+                    rb_exc,
+                )
+                db.invalidate()
             validated_payload = None
 
     # 6. Compute & persist Biodiversity Analysis when classification succeeded or abundance data was provided

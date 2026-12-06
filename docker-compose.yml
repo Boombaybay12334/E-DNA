@@ -3,6 +3,7 @@ services:
     image: edna-ml-service:latest
     # Uncomment to build directly from the sibling ML service repository:
     # build: ../edna_ml_service
+    shm_size: "2gb"
     expose:
       - "8001"
     volumes:

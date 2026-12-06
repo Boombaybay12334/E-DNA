@@ -384,7 +384,7 @@ export async function createAnalysisRun(
   }
 
   const controller = new AbortController();
-  const timeoutMs = 300_000;
+  const timeoutMs = 360_000;
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
@@ -407,7 +407,7 @@ export async function createAnalysisRun(
     return data as RunDetailResponse;
   } catch (err: unknown) {
     if (err instanceof Error && err.name === 'AbortError') {
-      throw new Error('Classification request timed out after 300 seconds.');
+      throw new Error('Classification request timed out after 360 seconds.');
     }
     if (err instanceof Error) throw err;
     throw new Error(`Network error connecting to eDNA backend at ${API_BASE_URL}.`);
