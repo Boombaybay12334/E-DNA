@@ -450,6 +450,179 @@ def compute_pcoa_2d(
     }
 
 
+def _log_comb(a: int, b: int) -> float:
+    """Computes ln(C(a, b)) safely via math.lgamma without integer overflow."""
+    return math.lgamma(a + 1) - math.lgamma(b + 1) - math.lgamma(a - b + 1)
+
+
+def compute_rarefaction_curves(
+    sample_ids: List[str],
+    m_counts: np.ndarray,
+    mode: str,
+    num_points: int = 20,
+) -> Optional[Dict[str, Any]]:
+    """
+    Computes exact analytical Hurlbert (1971) rarefaction curves for all samples
+    with total reads > 0 when mode == 'abundance_weighted'. Returns None otherwise.
+    """
+    if mode != "abundance_weighted" or len(sample_ids) == 0:
+        return None
+
+    curves: List[Dict[str, Any]] = []
+    for j, sample_id in enumerate(sample_ids):
+        col = m_counts[:, j] if m_counts.shape[0] > 0 else np.zeros(0, dtype=np.float64)
+        counts_int = [int(round(float(v))) for v in col if float(v) > 0.0]
+        counts_int = [c for c in counts_int if c > 0]
+        total_n = sum(counts_int)
+        s_obs = len(counts_int)
+
+        if total_n <= 0 or s_obs == 0:
+            continue
+
+        n_steps = min(num_points, total_n + 1)
+        depths = sorted({int(round(float(x))) for x in np.linspace(0, total_n, n_steps)})
+        if 0 not in depths:
+            depths.insert(0, 0)
+        if total_n not in depths:
+            depths.append(total_n)
+
+        points: List[Dict[str, Any]] = []
+        for m in depths:
+            if m <= 0:
+                expected = 0.0
+            elif m >= total_n:
+                expected = float(s_obs)
+            else:
+                log_denom = _log_comb(total_n, m)
+                expected_sum = 0.0
+                for n_i in counts_int:
+                    rem = total_n - n_i
+                    if rem < m:
+                        # Absence probability is 0, so expected presence is 1.0
+                        expected_sum += 1.0
+                    else:
+                        prob_absent = math.exp(_log_comb(rem, m) - log_denom)
+                        expected_sum += 1.0 - prob_absent
+                expected = max(0.0, min(float(s_obs), expected_sum))
+
+            points.append({"depth": int(m), "expected_asvs": round(expected, 4)})
+
+        curves.append(
+            {
+                "sample_id": sample_id,
+                "total_reads": int(total_n),
+                "observed_asvs": int(s_obs),
+                "points": points,
+            }
+        )
+
+    if not curves:
+        return None
+
+    min_sample_depth = min(c["total_reads"] for c in curves)
+    return {
+        "min_sample_depth": int(min_sample_depth),
+        "curves": curves,
+    }
+
+
+def compute_novel_clusters(
+    active_seqs: List[Dict[str, Any]],
+    sample_ids: List[str],
+    m_counts: np.ndarray,
+) -> List[Dict[str, Any]]:
+    """
+    Groups non-invalid sequences with non-null extras.novelty.putative_novel_genus
+    into cluster summaries synchronized with the current threshold tau.
+    """
+    clusters: Dict[str, Dict[str, Any]] = {}
+
+    for i, seq in enumerate(active_seqs):
+        novelty = (seq.get("extras") or {}).get("novelty") or {}
+        raw_cluster = novelty.get("putative_novel_genus")
+        if raw_cluster is None or str(raw_cluster).strip() == "":
+            continue
+
+        cluster_id = str(raw_cluster).strip()
+        row_counts = m_counts[i, :] if m_counts.shape[0] > i else np.zeros(len(sample_ids))
+        seq_reads = float(np.sum(row_counts))
+
+        assigned_above_genus = [
+            str(item["taxon"])
+            for item in (seq.get("lineage") or [])
+            if isinstance(item, dict)
+            and item.get("rank") != "genus"
+            and item.get("assigned")
+            and item.get("taxon")
+        ]
+        lineage_str = " > ".join(assigned_above_genus) if assigned_above_genus else "Unassigned"
+
+        knn_val = novelty.get("knn_1nn_similarity")
+        knn_float: Optional[float] = None
+        if knn_val is not None:
+            try:
+                f = float(knn_val)
+                if math.isfinite(f):
+                    knn_float = f
+            except (TypeError, ValueError):
+                pass
+
+        entry = clusters.get(cluster_id)
+        if entry is None:
+            entry = {
+                "cluster_id": cluster_id,
+                "asv_count": 0,
+                "asv_ids": [],
+                "total_reads": 0.0,
+                "_knn_values": [],
+                "_lineage_candidates": [],
+                "sample_distribution": {},
+            }
+            clusters[cluster_id] = entry
+
+        entry["asv_count"] += 1
+        entry["asv_ids"].append(str(seq["id"]))
+        entry["total_reads"] += seq_reads
+        if knn_float is not None:
+            entry["_knn_values"].append(knn_float)
+        entry["_lineage_candidates"].append((len(assigned_above_genus), lineage_str))
+
+        for j, sid in enumerate(sample_ids):
+            val = float(row_counts[j]) if j < len(row_counts) else 0.0
+            if val > 0.0:
+                entry["sample_distribution"][sid] = entry["sample_distribution"].get(sid, 0.0) + val
+
+    result: List[Dict[str, Any]] = []
+    for entry in clusters.values():
+        knn_vals = entry.pop("_knn_values")
+        lin_candidates = entry.pop("_lineage_candidates")
+        mean_knn = round(sum(knn_vals) / len(knn_vals), 6) if knn_vals else None
+        # Pick the deepest assigned lineage among member ASVs
+        nearest_lineage = max(lin_candidates, key=lambda x: x[0])[1] if lin_candidates else "Unassigned"
+
+        total_r = float(entry["total_reads"])
+        total_r_out: int | float = int(total_r) if total_r.is_integer() else round(total_r, 4)
+
+        clean_dist: Dict[str, int | float] = {}
+        for sid, val in entry["sample_distribution"].items():
+            clean_dist[sid] = int(val) if float(val).is_integer() else round(float(val), 4)
+
+        result.append(
+            {
+                "cluster_id": entry["cluster_id"],
+                "asv_count": entry["asv_count"],
+                "asv_ids": entry["asv_ids"],
+                "total_reads": total_r_out,
+                "mean_knn_similarity": mean_knn,
+                "nearest_lineage": nearest_lineage,
+                "sample_distribution": clean_dist,
+            }
+        )
+
+    result.sort(key=lambda c: (-float(c["total_reads"]), -int(c["asv_count"]), c["cluster_id"]))
+    return result
+
+
 class BiodiversityService:
     """Orchestrates computation of Alpha diversity, Relative Abundance, and Beta diversity."""
 
@@ -672,6 +845,12 @@ class BiodiversityService:
                 "pcoa": pcoa,
             }
 
+        # 4. Analytical Hurlbert Rarefaction Curves (when mode == 'abundance_weighted')
+        rarefaction_curves = compute_rarefaction_curves(sample_ids, m_counts, mode)
+
+        # 5. Putative Novel Genus Clusters (both weighted & unweighted modes)
+        novel_clusters = compute_novel_clusters(active_seqs, sample_ids, m_counts)
+
         payload = {
             "run_id": run_id,
             "threshold_tau": tau,
@@ -683,6 +862,8 @@ class BiodiversityService:
                 "by_rank": by_rank,
             },
             "beta_diversity": beta_diversity,
+            "rarefaction_curves": rarefaction_curves,
+            "novel_clusters": novel_clusters,
             "metadata_columns": list((metadata_data or {}).get("columns") or []),
             "sample_metadata": dict((metadata_data or {}).get("samples") or {}),
         }

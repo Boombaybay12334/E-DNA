@@ -34,7 +34,12 @@ def get_run_biodiversity(
         )
 
     bio_model = RunRepository.get_biodiversity_analysis(db, run_id)
-    if bio_model and bio_model.biodiversity_payload is not None:
+    if (
+        bio_model
+        and bio_model.biodiversity_payload is not None
+        and "rarefaction_curves" in bio_model.biodiversity_payload
+        and "novel_clusters" in bio_model.biodiversity_payload
+    ):
         return bio_model.biodiversity_payload
 
     result_model = RunRepository.get_classification_result(db, run_id)
@@ -67,6 +72,9 @@ def get_run_biodiversity(
             biodiversity_payload=computed,
         )
         return computed
+
+    if bio_model and bio_model.biodiversity_payload is not None:
+        return bio_model.biodiversity_payload
 
     raise HTTPException(
         status_code=status.HTTP_404_NOT_FOUND,
