@@ -68,6 +68,10 @@ export interface SequenceRecord {
       putative_novel_genus?: string | boolean | null;
       [key: string]: unknown;
     };
+    embedding_2d?: {
+      x: number;
+      y: number;
+    } | null;
     nearest_references?: Array<{ reference_id: string; distance: number }>;
     [key: string]: unknown;
   };

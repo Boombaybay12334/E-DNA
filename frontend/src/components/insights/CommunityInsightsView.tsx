@@ -21,6 +21,7 @@ import { TaxonomySankey } from './TaxonomySankey';
 import { NoveltyQuadrantMap } from './NoveltyQuadrantMap';
 import { NovelClusterExplorer } from './NovelClusterExplorer';
 import { RarefactionChart } from './RarefactionChart';
+import { EmbeddingSpaceMap } from './EmbeddingSpaceMap';
 import {
   exportCommunityInsightsCsv,
   exportCommunityInsightsJson,
@@ -700,6 +701,13 @@ export const CommunityInsightsView: React.FC<CommunityInsightsViewProps> = ({
       {activeSubTab === 'novelty' && (
         <div className="space-y-6">
           <NoveltyQuadrantMap
+            result={result}
+            tau={tau}
+            asvReadTotals={biodiversityData?.asv_read_totals}
+            isWeighted={biodiversityData?.mode === 'abundance_weighted'}
+            onSelectSequence={onSelectSequence}
+          />
+          <EmbeddingSpaceMap
             result={result}
             tau={tau}
             asvReadTotals={biodiversityData?.asv_read_totals}
