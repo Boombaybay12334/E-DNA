@@ -851,11 +851,18 @@ class BiodiversityService:
         # 5. Putative Novel Genus Clusters (both weighted & unweighted modes)
         novel_clusters = compute_novel_clusters(active_seqs, sample_ids, m_counts)
 
+        # 6. Per-ASV total read weights for downstream taxonomy hierarchy & quadrant charts
+        asv_read_totals: Dict[str, int | float] = {}
+        for i, s in enumerate(active_seqs):
+            tot = float(np.sum(m_counts[i, :])) if m_counts.shape[0] > i else 0.0
+            asv_read_totals[str(s["id"])] = int(tot) if tot.is_integer() else round(tot, 4)
+
         payload = {
             "run_id": run_id,
             "threshold_tau": tau,
             "mode": mode,
             "sample_ids": sample_ids,
+            "asv_read_totals": asv_read_totals,
             "alpha_diversity": alpha_rows,
             "relative_abundance": {
                 "ranks": active_ranks,

@@ -39,6 +39,7 @@ def get_run_biodiversity(
         and bio_model.biodiversity_payload is not None
         and "rarefaction_curves" in bio_model.biodiversity_payload
         and "novel_clusters" in bio_model.biodiversity_payload
+        and "asv_read_totals" in bio_model.biodiversity_payload
     ):
         return bio_model.biodiversity_payload
 
