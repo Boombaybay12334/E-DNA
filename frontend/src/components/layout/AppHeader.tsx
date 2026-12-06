@@ -3,7 +3,7 @@ import type { ClassificationResult } from '../../types/contract';
 import { IconDna, IconSliders, IconInfo, IconBook, IconMenu } from '../common/icons';
 
 interface AppHeaderProps {
-  currentRun: ClassificationResult;
+  currentRun: ClassificationResult | null;
   allRuns: ClassificationResult[];
   onSelectRun: (runId: string) => void;
   onOpenMetadata: () => void;
@@ -21,8 +21,8 @@ export const AppHeader: FC<AppHeaderProps> = ({
   tau,
   onToggleMobileNav,
 }) => {
-  const modelName = currentRun.run.model.name || 'Model A';
-  const modelVer = currentRun.run.model.version || 'calibrated';
+  const modelName = currentRun?.run.model.name || 'RiNALMo-HierAttn';
+  const modelVer = currentRun?.run.model.version || 'prod';
 
   return (
     <header className="h-16 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-6 flex items-center justify-between sticky top-0 z-30 shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
@@ -59,7 +59,12 @@ export const AppHeader: FC<AppHeaderProps> = ({
                 Taxonomic Classification Platform
               </span>
               <span className="text-slate-300 hidden sm:inline">•</span>
-              {currentRun.is_synthetic ? (
+              {!currentRun ? (
+                <span className="inline-flex items-center gap-1 text-[10px] text-slate-600 font-medium bg-slate-100 px-1.5 py-0.2 rounded border border-slate-200">
+                  <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
+                  <span>No Runs Loaded</span>
+                </span>
+              ) : currentRun.is_synthetic ? (
                 <span
                   className="inline-flex items-center gap-1 text-[10px] text-amber-800 font-medium bg-amber-50 px-1.5 py-0.2 rounded border border-amber-200 cursor-help"
                   title="Illustrative Contract v1.0 fixture benchmark"
@@ -98,22 +103,27 @@ export const AppHeader: FC<AppHeaderProps> = ({
             <span className="text-xs text-slate-500 font-medium hidden md:inline">Run:</span>
             <select
               id="run-selector"
-              value={currentRun.run.run_id}
+              value={currentRun?.run.run_id ?? ''}
+              disabled={allRuns.length === 0}
               onChange={(e) => onSelectRun(e.target.value)}
-              className="bg-transparent text-xs font-semibold text-slate-800 focus:outline-none cursor-pointer pr-2 font-mono max-w-[140px] sm:max-w-[200px] truncate"
+              className="bg-transparent text-xs font-semibold text-slate-800 focus:outline-none cursor-pointer disabled:text-slate-400 disabled:cursor-not-allowed pr-2 font-mono max-w-[140px] sm:max-w-[200px] truncate"
             >
-              {allRuns.map((r) => {
-                const tag = r.is_synthetic
-                  ? '[Synthetic Fixture]'
-                  : r.run.model.name.toLowerCase().includes('pending')
-                  ? '[Classifier Pending]'
-                  : '';
-                return (
-                  <option key={r.run.run_id} value={r.run.run_id}>
-                    {r.run.run_id} {tag} ({r.sequences.length} seqs)
-                  </option>
-                );
-              })}
+              {allRuns.length === 0 ? (
+                <option value="">No saved runs yet</option>
+              ) : (
+                allRuns.map((r) => {
+                  const tag = r.is_synthetic
+                    ? '[Synthetic Fixture]'
+                    : r.run.model.name.toLowerCase().includes('pending')
+                    ? '[Classifier Pending]'
+                    : '';
+                  return (
+                    <option key={r.run.run_id} value={r.run.run_id}>
+                      {r.run.run_id} {tag} ({r.sequences.length} seqs)
+                    </option>
+                  );
+                })
+              )}
             </select>
           </div>
         </div>
@@ -141,7 +151,8 @@ export const AppHeader: FC<AppHeaderProps> = ({
         {/* Run Audit / Metadata Button */}
         <button
           onClick={onOpenMetadata}
-          className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 hover:text-slate-900 transition-colors shadow-2xs"
+          disabled={!currentRun}
+          className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 hover:text-slate-900 disabled:opacity-45 disabled:cursor-not-allowed transition-colors shadow-2xs"
           title="View full model, reference, and training lineage metadata"
         >
           <IconInfo className="w-3.5 h-3.5 text-slate-500" />

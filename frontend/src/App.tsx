@@ -1,6 +1,5 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
 import type { AppView, ClassificationResult, SequenceRecord } from './types/contract';
-import { EXAMPLE_RUN } from './data/mock/runs';
 import {
   fetchSyntheticFixture,
   fetchRunsList,
@@ -20,24 +19,23 @@ import { CommunityInsightsView } from './components/insights/CommunityInsightsVi
 import { SequenceDetailDrawer } from './components/results/SequenceDetailDrawer';
 import { RunMetadataModal } from './components/metadata/RunMetadataModal';
 import { MethodGuideModal } from './components/common/MethodGuideModal';
-import { IconAlertTriangle, IconRefreshCw } from './components/common/icons';
+import {
+  IconAlertTriangle,
+  IconDna,
+  IconRefreshCw,
+  IconSparkles,
+  IconUploadCloud,
+} from './components/common/icons';
 
 export function App() {
-  // Available runs in workspace (defaults to synthetic fixture while loading)
-  const [runs, setRuns] = useState<ClassificationResult[]>([
-    {
-      ...EXAMPLE_RUN,
-      is_synthetic: true,
-      disclaimer:
-        'SYNTHETIC/FIXTURE DATA ONLY: Illustrative Contract v1.0 reference for development and testing; not actual scientific predictions.',
-    },
-  ]);
+  // Available runs loaded from persistent backend database (Supabase / SQLite)
+  const [runs, setRuns] = useState<ClassificationResult[]>([]);
 
   // Selected run ID
-  const [activeRunId, setActiveRunId] = useState<string>(EXAMPLE_RUN.run.run_id);
+  const [activeRunId, setActiveRunId] = useState<string>('');
 
-  // Active view state
-  const [currentView, setCurrentView] = useState<AppView>('results');
+  // Active view state (defaults to upload when no persistent runs exist yet)
+  const [currentView, setCurrentView] = useState<AppView>('upload');
 
   // Active threshold tau
   const [tau, setTau] = useState<number>(0.60);
@@ -55,7 +53,7 @@ export function App() {
   const [isMethodGuideOpen, setIsMethodGuideOpen] = useState<boolean>(false);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState<boolean>(false);
 
-  // Load backend classification results and runs on mount
+  // Load real persistent classification results and runs from backend on mount
   useEffect(() => {
     let isMounted = true;
 
@@ -64,64 +62,53 @@ export function App() {
       setApiError(null);
 
       try {
-        // 1. Fetch synthetic fixture from backend (official Contract v1.0 fixture)
-        const fixture = await fetchSyntheticFixture();
+        const loadedRuns: ClassificationResult[] = [];
+        const runList = await fetchRunsList(50, 0);
 
-        // 2. Fetch list of persistent runs from backend database
-        const loadedRuns: ClassificationResult[] = [fixture];
-        try {
-          const runList = await fetchRunsList(50, 0);
-          for (const item of runList.items) {
-            // Avoid duplicate entry if database contains the fixture
-            if (item.run_id === fixture.run.run_id) continue;
-
-            if (item.classification_status === 'completed') {
-              try {
-                const attached = await fetchRunClassificationResult(item.run_id);
-                loadedRuns.push(attached);
-              } catch {
-                // Skip runs without completed results
-              }
-            } else {
-              // Unclassified run in persistent database: fetch details & sequence records
-              try {
-                const detail = await fetchRunDetail(item.run_id);
-                const seqs = await fetchRunSequences(item.run_id, 200, 0);
-                const unclassified = createUnclassifiedResultFromRun(
-                  detail,
-                  seqs.sequences || seqs.items || []
-                );
-                loadedRuns.push(unclassified);
-              } catch (detailErr) {
-                console.warn(`Could not load unclassified run '${item.run_id}':`, detailErr);
-              }
+        for (const item of runList.items) {
+          if (item.classification_status === 'completed') {
+            try {
+              const attached = await fetchRunClassificationResult(item.run_id);
+              loadedRuns.push(attached);
+            } catch {
+              // Skip runs whose results payload could not be retrieved
+            }
+          } else {
+            try {
+              const detail = await fetchRunDetail(item.run_id);
+              const seqs = await fetchRunSequences(item.run_id, 200, 0);
+              const unclassified = createUnclassifiedResultFromRun(
+                detail,
+                seqs.sequences || seqs.items || []
+              );
+              loadedRuns.push(unclassified);
+            } catch (detailErr) {
+              console.warn(`Could not load unclassified run '${item.run_id}':`, detailErr);
             }
           }
-        } catch (listErr) {
-          console.warn('Could not query persistent database runs:', listErr);
         }
 
         if (isMounted) {
           setRuns(loadedRuns);
-          setActiveRunId(loadedRuns[0].run.run_id);
-          setTau(loadedRuns[0].run.threshold.tau);
+          if (loadedRuns.length > 0) {
+            setActiveRunId(loadedRuns[0].run.run_id);
+            setTau(loadedRuns[0].run.threshold.tau);
+            setCurrentView('results');
+          } else {
+            setActiveRunId('');
+            setCurrentView('upload');
+          }
         }
       } catch (err: unknown) {
-        console.error('Failed to load results from backend:', err);
+        console.error('Failed to load runs from backend:', err);
         if (isMounted) {
-          const fallback: ClassificationResult = {
-            ...EXAMPLE_RUN,
-            is_synthetic: true,
-            disclaimer:
-              'SYNTHETIC/FIXTURE DATA ONLY: Illustrative Contract v1.0 reference for development and testing; not actual scientific predictions.',
-          };
-          setRuns([fallback]);
-          setActiveRunId(fallback.run.run_id);
-          setTau(fallback.run.threshold.tau);
+          setRuns([]);
+          setActiveRunId('');
+          setCurrentView('upload');
           setApiError(
             err instanceof Error
-              ? `Backend notice: ${err.message}. Using synthetic fixture.`
-              : 'Backend unreachable. Using synthetic fixture.'
+              ? `Backend connection issue: ${err.message}`
+              : 'Backend unreachable. Please verify the API server and ngrok tunnel are running.'
           );
         }
       } finally {
@@ -140,19 +127,19 @@ export function App() {
   // Request sequence ref to prevent threshold race conditions / stale overwrites
   const thresholdReqSeqRef = useRef<number>(0);
 
-  // Retrieve base run from runs array
+  // Retrieve active run from runs array
   const activeRun = useMemo(() => {
+    if (runs.length === 0) return null;
     return runs.find((r) => r.run.run_id === activeRunId) || runs[0];
   }, [runs, activeRunId]);
 
   // Keep selectedSequence in sync with current run
   const activeSelectedSequence = useMemo(() => {
-    if (!selectedSequence) return null;
+    if (!selectedSequence || !activeRun) return null;
     return activeRun.sequences.find((s: SequenceRecord) => s.id === selectedSequence.id) || selectedSequence;
-  }, [activeRun.sequences, selectedSequence]);
+  }, [activeRun, selectedSequence]);
 
   const handleSelectRun = (runId: string) => {
-    // Invalidate any in-flight threshold reapplication requests from previous run
     thresholdReqSeqRef.current++;
     setIsReapplyingThreshold(false);
     setActiveRunId(runId);
@@ -170,6 +157,20 @@ export function App() {
     setCurrentView('results');
   };
 
+  // Optional on-demand synthetic fixture preview from backend GET /api/results/fixture
+  const handleLoadExampleFixture = async () => {
+    setApiError(null);
+    try {
+      const fixture = await fetchSyntheticFixture();
+      setRuns((prev) => [fixture, ...prev.filter((r) => r.run.run_id !== fixture.run.run_id)]);
+      setActiveRunId(fixture.run.run_id);
+      setTau(fixture.run.threshold.tau);
+      setCurrentView('results');
+    } catch (err: unknown) {
+      setApiError(err instanceof Error ? err.message : 'Failed to load synthetic fixture.');
+    }
+  };
+
   // Reapply threshold strictly through backend API with race condition protection
   const handleThresholdChange = async (newTau: number) => {
     setTau(newTau);
@@ -180,10 +181,10 @@ export function App() {
     setApiError(null);
 
     try {
-      const updatedRun = await reapplyThresholdToResult(activeRun, newTau, activeRunId);
+      const updatedRun = await reapplyThresholdToResult(activeRun, newTau, activeRun.run.run_id);
       if (reqId === thresholdReqSeqRef.current) {
         setRuns((prev) =>
-          prev.map((r) => (r.run.run_id === activeRunId ? updatedRun : r))
+          prev.map((r) => (r.run.run_id === activeRun.run.run_id ? updatedRun : r))
         );
       }
     } catch (err: unknown) {
@@ -203,7 +204,15 @@ export function App() {
     const target = runs.find((r) => r.run.run_id === runId);
     if (!target) return;
     if (target.is_synthetic || runId === '18s-example-run-001' || runId === 'example-run-0001') {
-      setApiError('The reference synthetic fixture cannot be deleted.');
+      setRuns((prev) => {
+        const remaining = prev.filter((r) => r.run.run_id !== runId);
+        if (activeRunId === runId) {
+          setActiveRunId(remaining[0]?.run.run_id || '');
+          if (remaining[0]) setTau(remaining[0].run.threshold.tau);
+          setSelectedSequence(null);
+        }
+        return remaining;
+      });
       return;
     }
 
@@ -211,9 +220,14 @@ export function App() {
       await deleteAnalysisRun(runId);
       setRuns((prev) => {
         const remaining = prev.filter((r) => r.run.run_id !== runId);
-        if (activeRunId === runId && remaining.length > 0) {
-          setActiveRunId(remaining[0].run.run_id);
-          setTau(remaining[0].run.threshold.tau);
+        if (activeRunId === runId) {
+          if (remaining.length > 0) {
+            setActiveRunId(remaining[0].run.run_id);
+            setTau(remaining[0].run.threshold.tau);
+          } else {
+            setActiveRunId('');
+            setCurrentView('upload');
+          }
           setSelectedSequence(null);
         }
         return remaining;
@@ -223,6 +237,36 @@ export function App() {
       setApiError(`Failed to delete run '${runId}': ${msg}`);
     }
   };
+
+  const renderEmptyWorkspaceState = () => (
+    <div className="bg-white rounded-2xl border border-slate-200/90 p-10 text-center max-w-2xl mx-auto my-8 shadow-[0_1px_3px_rgba(0,0,0,0.04)] space-y-4">
+      <div className="w-12 h-12 rounded-2xl bg-teal-50 border border-teal-200 text-teal-600 flex items-center justify-center mx-auto">
+        <IconDna className="w-6 h-6" />
+      </div>
+      <div className="space-y-1.5">
+        <h2 className="text-lg font-bold text-slate-900">No Analysis Runs Yet</h2>
+        <p className="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
+          Upload an 18S V4 FASTA file to run RiNALMo-HierAttn classification and persist results in Supabase, or preview the Contract v1.0 example fixture.
+        </p>
+      </div>
+      <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+        <button
+          onClick={() => setCurrentView('upload')}
+          className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold text-white bg-teal-600 hover:bg-teal-700 rounded-xl transition-colors shadow-xs cursor-pointer"
+        >
+          <IconUploadCloud className="w-4 h-4" />
+          <span>Upload &amp; Analyze FASTA</span>
+        </button>
+        <button
+          onClick={handleLoadExampleFixture}
+          className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl transition-colors cursor-pointer"
+        >
+          <IconSparkles className="w-4 h-4 text-amber-600" />
+          <span>Preview Example Fixture</span>
+        </button>
+      </div>
+    </div>
+  );
 
   return (
     <div className="h-screen bg-slate-50 text-slate-800 flex flex-col font-sans antialiased overflow-hidden">
@@ -247,7 +291,7 @@ export function App() {
             setSelectedSequence(null);
             setIsMobileNavOpen(false);
           }}
-          run={activeRun.run}
+          run={activeRun?.run ?? null}
           isOpenMobile={isMobileNavOpen}
           onCloseMobile={() => setIsMobileNavOpen(false)}
         />
@@ -278,33 +322,39 @@ export function App() {
               <div className="py-24 text-center space-y-3">
                 <IconRefreshCw className="w-8 h-8 text-teal-600 animate-spin mx-auto" />
                 <p className="text-sm font-semibold text-slate-700">
-                  Loading classification results from backend...
+                  Loading saved runs from backend...
                 </p>
                 <p className="text-xs text-slate-400">Connecting to eDNA Explorer FastAPI service</p>
               </div>
             ) : (
               <>
-                {currentView === 'overview' && (
-                  <OverviewDashboard
-                    result={activeRun}
-                    allRuns={runs}
-                    onSelectRun={handleSelectRun}
-                    onNavigateToUpload={() => setCurrentView('upload')}
-                    onNavigateToResults={() => setCurrentView('results')}
-                    tau={tau}
-                  />
-                )}
+                {currentView === 'overview' &&
+                  (activeRun ? (
+                    <OverviewDashboard
+                      result={activeRun}
+                      allRuns={runs}
+                      onSelectRun={handleSelectRun}
+                      onNavigateToUpload={() => setCurrentView('upload')}
+                      onNavigateToResults={() => setCurrentView('results')}
+                      tau={tau}
+                    />
+                  ) : (
+                    renderEmptyWorkspaceState()
+                  ))}
 
-                {currentView === 'results' && (
-                  <ResultsTable
-                    result={activeRun}
-                    tau={tau}
-                    onThresholdChange={handleThresholdChange}
-                    onSelectSequence={setSelectedSequence}
-                    selectedSequenceId={activeSelectedSequence?.id}
-                    isReapplyingThreshold={isReapplyingThreshold}
-                  />
-                )}
+                {currentView === 'results' &&
+                  (activeRun ? (
+                    <ResultsTable
+                      result={activeRun}
+                      tau={tau}
+                      onThresholdChange={handleThresholdChange}
+                      onSelectSequence={setSelectedSequence}
+                      selectedSequenceId={activeSelectedSequence?.id}
+                      isReapplyingThreshold={isReapplyingThreshold}
+                    />
+                  ) : (
+                    renderEmptyWorkspaceState()
+                  ))}
 
                 {currentView === 'upload' && (
                   <UploadView
@@ -313,13 +363,16 @@ export function App() {
                   />
                 )}
 
-                {currentView === 'insights' && (
-                  <CommunityInsightsView
-                    result={activeRun}
-                    tau={tau}
-                    isReapplyingThreshold={isReapplyingThreshold}
-                  />
-                )}
+                {currentView === 'insights' &&
+                  (activeRun ? (
+                    <CommunityInsightsView
+                      result={activeRun}
+                      tau={tau}
+                      isReapplyingThreshold={isReapplyingThreshold}
+                    />
+                  ) : (
+                    renderEmptyWorkspaceState()
+                  ))}
               </>
             )}
           </div>
@@ -327,21 +380,25 @@ export function App() {
       </div>
 
       {/* Sequence Detail Slide-out Drawer */}
-      <SequenceDetailDrawer
-        sequence={activeSelectedSequence}
-        run={activeRun.run}
-        tau={tau}
-        onClose={() => setSelectedSequence(null)}
-      />
+      {activeRun && (
+        <SequenceDetailDrawer
+          sequence={activeSelectedSequence}
+          run={activeRun.run}
+          tau={tau}
+          onClose={() => setSelectedSequence(null)}
+        />
+      )}
 
       {/* Run Audit / Metadata Modal */}
-      <RunMetadataModal
-        isOpen={isMetadataOpen}
-        onClose={() => setIsMetadataOpen(false)}
-        run={activeRun.run}
-        isSynthetic={activeRun.is_synthetic}
-        onDeleteRun={handleDeleteRun}
-      />
+      {activeRun && (
+        <RunMetadataModal
+          isOpen={isMetadataOpen}
+          onClose={() => setIsMetadataOpen(false)}
+          run={activeRun.run}
+          isSynthetic={activeRun.is_synthetic}
+          onDeleteRun={handleDeleteRun}
+        />
+      )}
 
       {/* Method & Scientific EIA Guide Modal */}
       <MethodGuideModal

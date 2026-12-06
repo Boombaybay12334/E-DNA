@@ -12,7 +12,7 @@ import {
 interface AppSidebarProps {
   currentView: AppView;
   onNavigate: (view: AppView) => void;
-  run: RunMetadata;
+  run: RunMetadata | null;
   isOpenMobile?: boolean;
   onCloseMobile?: () => void;
 }
@@ -119,16 +119,23 @@ export const AppSidebar: FC<AppSidebarProps> = ({
         <div className="space-y-1.5 text-[11px] text-slate-400">
           <div className="flex justify-between">
             <span className="text-slate-400">Marker:</span>
-            <span className="font-mono text-slate-200">{run.marker.gene} {run.marker.region}</span>
+            <span className="font-mono text-slate-200">
+              {run ? `${run.marker.gene} ${run.marker.region}` : '18S rRNA V4'}
+            </span>
           </div>
           <div className="flex justify-between">
             <span className="text-slate-400">Reference:</span>
-            <span className="font-medium text-slate-200">{run.reference.name} v{run.reference.version}</span>
+            <span className="font-medium text-slate-200">
+              {run ? `${run.reference.name} v${run.reference.version}` : 'PR2 v5.0.0'}
+            </span>
           </div>
           <div className="flex justify-between">
             <span className="text-slate-400">Model:</span>
-            <span className="font-mono text-slate-200 truncate max-w-[110px]" title={run.model.name}>
-              {run.model.name}
+            <span
+              className="font-mono text-slate-200 truncate max-w-[110px]"
+              title={run?.model.name ?? 'RiNALMo-HierAttn'}
+            >
+              {run?.model.name ?? 'RiNALMo-HierAttn'}
             </span>
           </div>
           <div className="flex justify-between">
