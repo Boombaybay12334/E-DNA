@@ -30,6 +30,11 @@ interface BiodiversityDashboardProps {
   result: ClassificationResult;
   tau: number;
   isReapplyingThreshold?: boolean;
+  externalBiodiversity?: {
+    data: BiodiversityPayload | null;
+    loading: boolean;
+    error: string | null;
+  };
 }
 
 const TAXON_PALETTE = [
@@ -94,12 +99,17 @@ export const BiodiversityDashboard: React.FC<BiodiversityDashboardProps> = ({
   result,
   tau,
   isReapplyingThreshold = false,
+  externalBiodiversity,
 }) => {
   const runId = result.run.run_id;
 
-  const [biodiversity, setBiodiversity] = useState<BiodiversityPayload | null>(null);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
+  const [internalBiodiversity, setInternalBiodiversity] = useState<BiodiversityPayload | null>(null);
+  const [internalLoading, setInternalLoading] = useState<boolean>(!externalBiodiversity);
+  const [internalError, setInternalError] = useState<string | null>(null);
+
+  const biodiversity = externalBiodiversity ? externalBiodiversity.data : internalBiodiversity;
+  const isLoading = externalBiodiversity ? externalBiodiversity.loading : internalLoading;
+  const error = externalBiodiversity ? externalBiodiversity.error : internalError;
 
   // Alpha table sorting
   const [sortKey, setSortKey] = useState<AlphaSortKey>('sample_id');
@@ -113,16 +123,16 @@ export const BiodiversityDashboard: React.FC<BiodiversityDashboardProps> = ({
   const [colorByCol, setColorByCol] = useState<string>('');
 
   useEffect(() => {
-    if (isReapplyingThreshold) return;
+    if (externalBiodiversity || isReapplyingThreshold) return;
     let isMounted = true;
 
     async function load() {
-      setIsLoading(true);
-      setError(null);
+      setInternalLoading(true);
+      setInternalError(null);
       try {
         const data = await getRunBiodiversity(runId);
         if (!isMounted) return;
-        setBiodiversity(data);
+        setInternalBiodiversity(data);
         const ranks = data.relative_abundance?.ranks || [];
         if (ranks.length > 0 && !ranks.includes(selectedRank)) {
           setSelectedRank(ranks[ranks.length - 1]);
@@ -135,10 +145,10 @@ export const BiodiversityDashboard: React.FC<BiodiversityDashboardProps> = ({
         }
       } catch (err: unknown) {
         if (!isMounted) return;
-        setBiodiversity(null);
-        setError(err instanceof Error ? err.message : 'Failed to load biodiversity metrics.');
+        setInternalBiodiversity(null);
+        setInternalError(err instanceof Error ? err.message : 'Failed to load biodiversity metrics.');
       } finally {
-        if (isMounted) setIsLoading(false);
+        if (isMounted) setInternalLoading(false);
       }
     }
 
@@ -146,7 +156,21 @@ export const BiodiversityDashboard: React.FC<BiodiversityDashboardProps> = ({
     return () => {
       isMounted = false;
     };
-  }, [runId, tau, isReapplyingThreshold]);
+  }, [runId, tau, isReapplyingThreshold, externalBiodiversity]);
+
+  useEffect(() => {
+    if (!biodiversity) return;
+    const ranks = biodiversity.relative_abundance?.ranks || [];
+    if (ranks.length > 0 && !ranks.includes(selectedRank)) {
+      setSelectedRank(ranks[ranks.length - 1]);
+    }
+    const mdCols = biodiversity.metadata_columns || [];
+    if (colorByCol && !mdCols.includes(colorByCol)) {
+      setColorByCol('');
+    } else if (!colorByCol && mdCols.length > 0) {
+      setColorByCol(mdCols[0]);
+    }
+  }, [biodiversity]);
 
   // Alpha summary KPIs
   const alphaSummary = useMemo(() => {

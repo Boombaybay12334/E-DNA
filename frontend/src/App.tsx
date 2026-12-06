@@ -370,6 +370,7 @@ export function App() {
                       result={activeRun}
                       tau={tau}
                       isReapplyingThreshold={isReapplyingThreshold}
+                      onSelectSequence={setSelectedSequence}
                     />
                   ) : (
                     renderEmptyWorkspaceState()

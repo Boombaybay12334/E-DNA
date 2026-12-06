@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
-import type { ClassificationResult, ClassificationStatus } from '../../types/contract';
+import type { ClassificationResult, ClassificationStatus, SequenceRecord } from '../../types/contract';
+import type { BiodiversityPayload } from '../../types/biodiversity';
 import {
   ResponsiveContainer,
   BarChart,
@@ -12,7 +13,14 @@ import {
   Pie,
   Cell,
 } from 'recharts';
-import { reapplyThresholdToResult } from '../../lib/api';
+import { getRunBiodiversity, reapplyThresholdToResult } from '../../lib/api';
+import { BiodiversityDashboard } from './BiodiversityDashboard';
+import { TaxonomyTree } from './TaxonomyTree';
+import { TaxonomySunburst } from './TaxonomySunburst';
+import { TaxonomySankey } from './TaxonomySankey';
+import { NoveltyQuadrantMap } from './NoveltyQuadrantMap';
+import { NovelClusterExplorer } from './NovelClusterExplorer';
+import { RarefactionChart } from './RarefactionChart';
 import {
   exportCommunityInsightsCsv,
   exportCommunityInsightsJson,
@@ -32,12 +40,18 @@ import {
   IconFileSpreadsheet,
   IconFileCode,
   IconCheck,
+  IconSparkles,
+  IconPieChart as IconSunburst,
+  IconDna,
 } from '../common/icons';
+
+type InsightsSubTab = 'diversity' | 'taxonomy' | 'novelty';
 
 interface CommunityInsightsViewProps {
   result: ClassificationResult;
   tau: number;
   isReapplyingThreshold?: boolean;
+  onSelectSequence?: (seq: SequenceRecord) => void;
 }
 
 // Fixed semantic colors for Contract v1.0 statuses
@@ -66,11 +80,45 @@ export const CommunityInsightsView: React.FC<CommunityInsightsViewProps> = ({
   result,
   tau,
   isReapplyingThreshold = false,
+  onSelectSequence,
 }) => {
   const { run, sequences = [] } = result;
   const totalSequences = sequences.length;
   const dynamicRanks = run.ranks || [];
   const terminalRank = dynamicRanks[dynamicRanks.length - 1] || 'leaf';
+
+  const [activeSubTab, setActiveSubTab] = useState<InsightsSubTab>('diversity');
+  const [biodiversityData, setBiodiversityData] = useState<BiodiversityPayload | null>(null);
+  const [biodiversityLoading, setBiodiversityLoading] = useState<boolean>(false);
+  const [biodiversityError, setBiodiversityError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isReapplyingThreshold || !result.run.run_id) return;
+    let isMounted = true;
+
+    async function loadBio() {
+      setBiodiversityLoading(true);
+      setBiodiversityError(null);
+      try {
+        const data = await getRunBiodiversity(result.run.run_id);
+        if (isMounted) setBiodiversityData(data);
+      } catch (err: unknown) {
+        if (isMounted) {
+          setBiodiversityData(null);
+          setBiodiversityError(
+            err instanceof Error ? err.message : 'Failed to load biodiversity metrics.'
+          );
+        }
+      } finally {
+        if (isMounted) setBiodiversityLoading(false);
+      }
+    }
+
+    loadBio();
+    return () => {
+      isMounted = false;
+    };
+  }, [result.run.run_id, tau, isReapplyingThreshold]);
 
   // -------------------------------------------------------------
   // Composition Explorer State
@@ -574,6 +622,117 @@ export const CommunityInsightsView: React.FC<CommunityInsightsViewProps> = ({
           )}
         </div>
       </div>
+
+      {/* Sub-Tabs Navigation: Diversity & Ordination | Taxonomy Explorer (Pack A) | Novelty & Diagnostics (Pack B) */}
+      <div className="bg-white rounded-2xl border border-slate-200/90 p-1.5 shadow-[0_1px_3px_rgba(0,0,0,0.04)] flex flex-wrap gap-1.5">
+        <button
+          type="button"
+          onClick={() => setActiveSubTab('diversity')}
+          className={`flex-1 min-w-[180px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+            activeSubTab === 'diversity'
+              ? 'bg-teal-600 text-white shadow-xs'
+              : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+          }`}
+        >
+          <IconBarChart className="w-4 h-4" />
+          <span>Diversity &amp; Ordination</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveSubTab('taxonomy')}
+          className={`flex-1 min-w-[180px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+            activeSubTab === 'taxonomy'
+              ? 'bg-teal-600 text-white shadow-xs'
+              : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+          }`}
+        >
+          <IconSunburst className="w-4 h-4" />
+          <span>Taxonomy Explorer</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveSubTab('novelty')}
+          className={`flex-1 min-w-[180px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+            activeSubTab === 'novelty'
+              ? 'bg-teal-600 text-white shadow-xs'
+              : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+          }`}
+        >
+          <IconSparkles className="w-4 h-4" />
+          <span>Novelty &amp; Diagnostics</span>
+        </button>
+      </div>
+
+      {activeSubTab === 'taxonomy' && (
+        <div className="space-y-6">
+          <div className="p-3.5 bg-teal-50/70 border border-teal-200 rounded-xl flex items-center justify-between gap-3 text-xs text-teal-950">
+            <div className="flex items-center gap-2">
+              <IconDna className="w-4 h-4 text-teal-700 shrink-0" />
+              <span>
+                <strong>Taxonomy Hierarchy Pack:</strong>{' '}
+                {biodiversityData?.mode === 'abundance_weighted'
+                  ? 'Abundance-weighted by uploaded sample read counts'
+                  : 'Unweighted ASV mode (1 count per valid ASV)'}{' '}
+                at active cutoff &tau; = {tau.toFixed(2)}.
+              </span>
+            </div>
+          </div>
+
+          <TaxonomyTree
+            result={result}
+            tau={tau}
+            asvReadTotals={biodiversityData?.asv_read_totals}
+            isWeighted={biodiversityData?.mode === 'abundance_weighted'}
+          />
+          <TaxonomySunburst
+            result={result}
+            asvReadTotals={biodiversityData?.asv_read_totals}
+            isWeighted={biodiversityData?.mode === 'abundance_weighted'}
+          />
+          <TaxonomySankey
+            result={result}
+            asvReadTotals={biodiversityData?.asv_read_totals}
+            isWeighted={biodiversityData?.mode === 'abundance_weighted'}
+          />
+        </div>
+      )}
+
+      {activeSubTab === 'novelty' && (
+        <div className="space-y-6">
+          <NoveltyQuadrantMap
+            result={result}
+            tau={tau}
+            asvReadTotals={biodiversityData?.asv_read_totals}
+            isWeighted={biodiversityData?.mode === 'abundance_weighted'}
+            onSelectSequence={onSelectSequence}
+          />
+          <NovelClusterExplorer
+            clusters={biodiversityData?.novel_clusters || []}
+            sequences={result.sequences}
+            isWeighted={biodiversityData?.mode === 'abundance_weighted'}
+            onSelectSequence={onSelectSequence}
+          />
+          <RarefactionChart
+            runId={result.run.run_id}
+            rarefaction={biodiversityData?.rarefaction_curves ?? null}
+            metadataColumns={biodiversityData?.metadata_columns || []}
+            sampleMetadata={biodiversityData?.sample_metadata || {}}
+          />
+        </div>
+      )}
+
+      {activeSubTab === 'diversity' && (
+        <>
+          <BiodiversityDashboard
+            result={result}
+            tau={tau}
+            isReapplyingThreshold={isReapplyingThreshold}
+            externalBiodiversity={{
+              data: biodiversityData,
+              loading: biodiversityLoading,
+              error: biodiversityError,
+            }}
+          />
 
       {/* Scientific Counting & Abundance Disclaimer Notice */}
       <div className="p-4 bg-teal-50/70 border border-teal-200 rounded-xl flex items-start gap-3">
@@ -1199,6 +1358,8 @@ export const CommunityInsightsView: React.FC<CommunityInsightsViewProps> = ({
           </div>
         </div>
       </div>
+        </>
+      )}
     </div>
   );
 };
