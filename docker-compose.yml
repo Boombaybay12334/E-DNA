@@ -1,0 +1,51 @@
+services:
+  ml-service:
+    image: edna-ml-service:latest
+    # Uncomment to build directly from the sibling ML service repository:
+    # build: ../edna_ml_service
+    expose:
+      - "8001"
+    volumes:
+      - ~/.cache/huggingface:/app/.cache/huggingface
+      - ~/.cache/torch:/app/.cache/torch
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "python3 -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=5)\" || python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=5)\"",
+        ]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    networks:
+      - edna-net
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "7860:7860"
+    env_file:
+      - ./backend/.env
+    environment:
+      ML_SERVICE_URL: http://ml-service:8001
+    depends_on:
+      ml-service:
+        condition: service_healthy
+    networks:
+      - edna-net
+    restart: unless-stopped
+
+networks:
+  edna-net:
+    driver: bridge

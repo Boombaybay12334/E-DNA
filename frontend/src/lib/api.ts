@@ -6,6 +6,20 @@
 export const API_BASE_URL: string =
   (import.meta.env.VITE_API_BASE_URL as string) || 'http://127.0.0.1:8000';
 
+/**
+ * Shared fetch wrapper for backend API calls.
+ * Always attaches ngrok-skip-browser-warning so browser requests through ngrok free tunnels
+ * receive JSON instead of the HTML browser-warning interstitial.
+ */
+async function apiFetch(url: string, init: RequestInit = {}): Promise<Response> {
+  const headers = new Headers(init.headers);
+  headers.set('ngrok-skip-browser-warning', 'true');
+  return fetch(url, {
+    ...init,
+    headers,
+  });
+}
+
 export interface SequenceQCItem {
   sequence_id: string;
   header?: string | null;
@@ -49,7 +63,7 @@ export interface HealthResponse {
 export async function checkBackendHealth(): Promise<HealthResponse> {
   const url = `${API_BASE_URL}/api/health`;
   try {
-    const res = await fetch(url, {
+    const res = await apiFetch(url, {
       method: 'GET',
       headers: {
         Accept: 'application/json',
@@ -79,7 +93,7 @@ export async function validateFastaFile(file: File): Promise<ValidateFastaRespon
   formData.append('file', file);
 
   try {
-    const res = await fetch(url, {
+    const res = await apiFetch(url, {
       method: 'POST',
       body: formData,
       // Browser automatically injects multipart/form-data boundary
@@ -193,7 +207,7 @@ export interface SyntheticFixtureApiResponse {
 export async function fetchSyntheticFixture(): Promise<ClassificationResult> {
   const url = `${API_BASE_URL}/api/results/fixture`;
   try {
-    const res = await fetch(url, {
+    const res = await apiFetch(url, {
       method: 'GET',
       headers: { Accept: 'application/json' },
     });
@@ -222,7 +236,7 @@ export async function fetchSyntheticFixture(): Promise<ClassificationResult> {
 export async function fetchRunClassificationResult(runId: string): Promise<ClassificationResult> {
   const url = `${API_BASE_URL}/api/runs/${encodeURIComponent(runId)}/results`;
   try {
-    const res = await fetch(url, {
+    const res = await apiFetch(url, {
       method: 'GET',
       headers: { Accept: 'application/json' },
     });
@@ -250,7 +264,7 @@ export async function fetchRunClassificationResult(runId: string): Promise<Class
 export async function fetchRunsList(limit = 20, offset = 0): Promise<RunListResponse> {
   const url = `${API_BASE_URL}/api/runs?limit=${limit}&offset=${offset}`;
   try {
-    const res = await fetch(url, {
+    const res = await apiFetch(url, {
       method: 'GET',
       headers: { Accept: 'application/json' },
     });
@@ -282,7 +296,7 @@ export async function reapplyThresholdToResult(
   if (runId && runId !== 'example-run-0001' && !currentResult.is_synthetic) {
     try {
       const runUrl = `${API_BASE_URL}/api/runs/${encodeURIComponent(runId)}/reapply-threshold`;
-      const res = await fetch(runUrl, {
+      const res = await apiFetch(runUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -302,7 +316,7 @@ export async function reapplyThresholdToResult(
   // Use stateless assignment reapply endpoint: POST /api/assignment/reapply-threshold
   const assignUrl = `${API_BASE_URL}/api/assignment/reapply-threshold`;
   try {
-    const res = await fetch(assignUrl, {
+    const res = await apiFetch(assignUrl, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -365,7 +379,7 @@ export async function createAnalysisRun(
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
-    const res = await fetch(url, {
+    const res = await apiFetch(url, {
       method: 'POST',
       body: formData,
       signal: controller.signal,
@@ -399,7 +413,7 @@ export async function createAnalysisRun(
 export async function fetchRunDetail(runId: string): Promise<RunDetailResponse> {
   const url = `${API_BASE_URL}/api/runs/${encodeURIComponent(runId)}`;
   try {
-    const res = await fetch(url, { headers: { Accept: 'application/json' } });
+    const res = await apiFetch(url, { headers: { Accept: 'application/json' } });
     if (!res.ok) {
       throw new Error(`Failed to fetch run '${runId}': HTTP ${res.status}: ${res.statusText}`);
     }
@@ -420,7 +434,7 @@ export async function fetchRunSequences(
 ): Promise<PaginatedSequencesResponse> {
   const url = `${API_BASE_URL}/api/runs/${encodeURIComponent(runId)}/sequences?limit=${limit}&offset=${offset}`;
   try {
-    const res = await fetch(url, { headers: { Accept: 'application/json' } });
+    const res = await apiFetch(url, { headers: { Accept: 'application/json' } });
     if (!res.ok) {
       throw new Error(`Failed to fetch sequences for run '${runId}': HTTP ${res.status}: ${res.statusText}`);
     }
@@ -437,7 +451,7 @@ export async function fetchRunSequences(
 export async function deleteAnalysisRun(runId: string): Promise<void> {
   const url = `${API_BASE_URL}/api/runs/${encodeURIComponent(runId)}`;
   try {
-    const res = await fetch(url, {
+    const res = await apiFetch(url, {
       method: 'DELETE',
       headers: { Accept: 'application/json' },
     });
@@ -462,7 +476,7 @@ export async function attachResultToRun(
 ): Promise<unknown> {
   const url = `${API_BASE_URL}/api/runs/${encodeURIComponent(runId)}/results`;
   try {
-    const res = await fetch(url, {
+    const res = await apiFetch(url, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
