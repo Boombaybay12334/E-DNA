@@ -1,3 +1,4 @@
+import logging
 import os
 from typing import Optional
 from fastapi import (
@@ -13,6 +14,13 @@ from fastapi import (
 from sqlalchemy.orm import Session
 from app.config import settings
 from app.database.connection import get_db
+from app.database.repositories import RunRepository
+from app.services.fasta_parser import parse_fasta_text
+from app.services.ml_client import (
+    MLServiceClient,
+    build_valid_fasta,
+    merge_and_validate_contract_payload,
+)
 from app.services.run_service import RunService
 from app.services.validation import sanitize_filename
 from app.schemas.run import (
@@ -20,7 +28,10 @@ from app.schemas.run import (
     RunListResponse,
     PaginatedSequencesResponse,
     RunInsightsResponse,
+    RunSequenceRecord,
 )
+
+logger = logging.getLogger("edna-explorer-api.runs")
 
 router = APIRouter(prefix="/runs", tags=["Analysis Run Management"])
 
@@ -91,7 +102,7 @@ async def create_analysis_run(
             )
 
     # 4. Process validation and persist Analysis Run
-    return RunService.create_run_from_upload(
+    run_detail = RunService.create_run_from_upload(
         db=db,
         filename=filename,
         content_str=content_str,
@@ -102,6 +113,68 @@ async def create_analysis_run(
         target_group=target_group or "eukaryotes",
         reference_database=reference_database or "PR2 v5.0.0",
     )
+
+    # 5. Trigger external ML classification when ML_SERVICE_URL is configured and valid sequences exist
+    ml_service_url = (settings.ML_SERVICE_URL or "").strip()
+    if ml_service_url and run_detail.valid_sequences > 0:
+        try:
+            parse_result = parse_fasta_text(content_str)
+            seq_models, _ = RunRepository.get_sequences(
+                db=db,
+                run_id=run_detail.run_id,
+                limit=max(run_detail.total_sequences, 1),
+                offset=0,
+            )
+            seq_records = [
+                RunSequenceRecord(
+                    sequence_id=s.sequence_id,
+                    header=s.header,
+                    length=s.length,
+                    valid=s.valid,
+                    qc_flags=s.qc_flags,
+                    order_index=s.order_index,
+                )
+                for s in seq_models
+            ]
+            parsed_raw_seqs = [rec.sequence for rec in parse_result.records]
+            valid_fasta = build_valid_fasta(seq_records, parsed_raw_seqs)
+
+            if valid_fasta.strip():
+                effective_tau = threshold_tau if threshold_tau is not None else 0.60
+                ml_client = MLServiceClient(
+                    base_url=ml_service_url,
+                    timeout_seconds=settings.ML_SERVICE_TIMEOUT_SECONDS,
+                )
+                contract_payload = await ml_client.predict_contract(
+                    fasta_content=valid_fasta,
+                    run_id=run_detail.run_id,
+                    tau=effective_tau,
+                )
+                validated_payload = merge_and_validate_contract_payload(
+                    contract_payload=contract_payload,
+                    run_id=run_detail.run_id,
+                    sequence_records=seq_records,
+                    run_errors=run_detail.errors,
+                )
+                RunRepository.save_classification_result(
+                    db=db,
+                    run_id=run_detail.run_id,
+                    payload=validated_payload,
+                    is_synthetic=False,
+                )
+                updated_detail = RunService.get_run_detail(db=db, run_id=run_detail.run_id)
+                if updated_detail is not None:
+                    return updated_detail
+        except Exception as exc:
+            logger.error(
+                "External ML classification failed for run %s; falling back to unclassified: %s",
+                run_detail.run_id,
+                exc,
+                exc_info=True,
+            )
+            db.rollback()
+
+    return run_detail
 
 
 @router.get(
