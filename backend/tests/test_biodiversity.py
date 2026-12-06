@@ -23,6 +23,7 @@ from app.services.biodiversity_service import (
     compute_bray_curtis_matrix,
     compute_jaccard_matrix,
     compute_pcoa_2d,
+    compute_rarefaction_curves,
     parse_abundance_table,
     parse_metadata_table,
 )
@@ -412,3 +413,160 @@ def test_older_classified_run_computes_unweighted_biodiversity_on_the_fly(client
     # example_result.json has 4 non-invalid sequences (2 invalid_input excluded)
     assert bio["alpha_diversity"][0]["observed_asvs"] == 4
     assert bio["alpha_diversity"][0]["total_reads"] == 4
+    assert bio["rarefaction_curves"] is None
+    assert bio["novel_clusters"] == []
+
+
+def test_hurlbert_rarefaction_math_and_large_read_counts():
+    """Verify Hurlbert E[S_m] boundary conditions, monotonicity, and 100,000+ read overflow safety."""
+    # Sample 1: [50, 30, 20] (N=100, S=3); Sample 2: [120000, 30000, 10000, 5] (N=160005, S=4)
+    m_counts = np.array(
+        [
+            [50.0, 120000.0],
+            [30.0, 30000.0],
+            [20.0, 10000.0],
+            [0.0, 5.0],
+        ],
+        dtype=np.float64,
+    )
+    rare = compute_rarefaction_curves(["S_SMALL", "S_TALL"], m_counts, mode="abundance_weighted")
+    assert rare is not None
+    assert rare["min_sample_depth"] == 100
+    assert len(rare["curves"]) == 2
+
+    c_small, c_tall = rare["curves"]
+    assert c_small["points"][0] == {"depth": 0, "expected_asvs": 0.0}
+    assert c_small["points"][-1] == {"depth": 100, "expected_asvs": 3.0}
+    # Strictly non-decreasing across depths
+    vals_small = [p["expected_asvs"] for p in c_small["points"]]
+    assert all(vals_small[k] <= vals_small[k + 1] for k in range(len(vals_small) - 1))
+
+    # Large Tara-scale read count (160,005 reads) must not overflow and must hit S_obs at N
+    assert c_tall["total_reads"] == 160005
+    assert c_tall["points"][0] == {"depth": 0, "expected_asvs": 0.0}
+    assert c_tall["points"][-1] == {"depth": 160005, "expected_asvs": 4.0}
+    vals_tall = [p["expected_asvs"] for p in c_tall["points"]]
+    assert all(math.isfinite(v) for v in vals_tall)
+    assert all(vals_tall[k] <= vals_tall[k + 1] for k in range(len(vals_tall) - 1))
+
+    # Unweighted mode must return None
+    assert compute_rarefaction_curves(["all_sequences"], np.ones((3, 1)), mode="unweighted_asv") is None
+
+
+def test_novel_clusters_grouping_sorting_and_threshold_sync(client, monkeypatch):
+    """Verify novel_clusters grouping/sorting/sample_distribution and sync on reapply-threshold."""
+    monkeypatch.setattr(settings, "ML_SERVICE_URL", "https://example-ml.ngrok-free.dev")
+
+    fasta_bytes = (
+        ">ASV_N1\n" + ("ACGT" * 60) + "\n"
+        ">ASV_N2\n" + ("TGCA" * 60) + "\n"
+        ">ASV_N3\n" + ("GGCC" * 60) + "\n"
+        ">ASV_KNOWN\n" + ("AATT" * 60) + "\n"
+    ).encode("utf-8")
+    abundance_csv = (
+        "asv_id,S1,S2\n"
+        "ASV_N1,5,0\n"
+        "ASV_N2,10,15\n"
+        "ASV_N3,50,50\n"
+        "ASV_KNOWN,20,20\n"
+    ).encode("utf-8")
+
+    def _custom_seq(seq_id: str, novel_cluster: str | None, family_conf: float, tau_val: float):
+        confs = [0.99, 0.96, 0.93, 0.88, 0.82, 0.78, family_conf, 0.35]
+        taxa = [
+            "Eukaryota",
+            "TSAR",
+            "Alveolata",
+            "Dinoflagellata",
+            "Dinophyceae",
+            "Peridiniales",
+            "Protoperidiniaceae",
+            None,
+        ]
+        lineage = []
+        depth = 0
+        stopped = False
+        for rank, taxon, conf in zip(PR2_RANKS, taxa, confs):
+            if not stopped and taxon is not None and conf >= tau_val:
+                assigned = True
+                depth += 1
+            else:
+                assigned = False
+                stopped = True
+            lineage.append({"rank": rank, "taxon": taxon, "confidence": conf, "assigned": assigned})
+        item = {
+            "id": seq_id,
+            "length": 240,
+            "status": "assigned_partial" if depth > 0 else "unassigned",
+            "assigned_depth": depth,
+            "deepest_rank": PR2_RANKS[depth - 1] if depth > 0 else None,
+            "deepest_taxon": lineage[depth - 1]["taxon"] if depth > 0 else None,
+            "lineage": lineage,
+            "warnings": [],
+        }
+        if novel_cluster is not None:
+            item["extras"] = {
+                "novelty": {
+                    "score": 0.94,
+                    "knn_1nn_similarity": 0.52 if seq_id != "ASV_N2" else 0.56,
+                    "putative_novel_genus": novel_cluster,
+                }
+            }
+        return item
+
+    async def fake_post(self, url, *, files=None, data=None, headers=None, **kwargs):
+        tau_val = float(data["tau"])
+        payload = {
+            "contract_version": "1.0",
+            "run": {
+                "run_id": data["run_id"],
+                "created_utc": "2026-12-06T12:00:00Z",
+                "model": {"name": "RiNALMo-HierAttn-Ens3", "version": "1.0.0", "code_commit": None},
+                "reference": {"name": "PR2", "version": "5.0.0", "subset": "18S V4"},
+                "marker": {"gene": "18S rRNA", "region": "V4"},
+                "ranks": PR2_RANKS,
+                "threshold": {"tau": tau_val, "rule": "consecutive prefix >= tau"},
+                "confidence_semantics": "calibrated probability",
+            },
+            "sequences": [
+                _custom_seq("ASV_N1", "NovelGen_B", 0.72, tau_val),
+                _custom_seq("ASV_N2", "NovelGen_B", 0.72, tau_val),
+                _custom_seq("ASV_N3", "NovelGen_A", 0.72, tau_val),
+                _custom_seq("ASV_KNOWN", None, 0.90, tau_val),
+            ],
+        }
+        return httpx.Response(200, json=payload, request=httpx.Request("POST", url))
+
+    with patch("httpx.AsyncClient.post", new=fake_post):
+        resp = client.post(
+            "/api/runs",
+            files={
+                "file": ("novel.fasta", io.BytesIO(fasta_bytes), "text/plain"),
+                "abundance_file": ("ab.csv", io.BytesIO(abundance_csv), "text/csv"),
+            },
+            data={"threshold_tau": "0.60"},
+        )
+    assert resp.status_code == 201
+    run_id = resp.json()["run_id"]
+
+    bio = client.get(f"/api/runs/{run_id}/biodiversity").json()
+    assert bio["asv_read_totals"]["ASV_N3"] == 100
+    assert bio["rarefaction_curves"] is not None
+    assert bio["rarefaction_curves"]["min_sample_depth"] == 85
+
+    clusters = bio["novel_clusters"]
+    assert [c["cluster_id"] for c in clusters] == ["NovelGen_A", "NovelGen_B"]
+    assert clusters[0]["total_reads"] == 100
+    assert clusters[0]["asv_count"] == 1
+    assert clusters[1]["total_reads"] == 30
+    assert clusters[1]["asv_count"] == 2
+    assert clusters[1]["asv_ids"] == ["ASV_N1", "ASV_N2"]
+    assert clusters[1]["mean_knn_similarity"] == pytest.approx(0.54, abs=1e-5)
+    assert clusters[1]["sample_distribution"] == {"S1": 15, "S2": 15}
+    assert "Protoperidiniaceae" in clusters[1]["nearest_lineage"]
+
+    # Raise tau to 0.85 -> Dinophyceae (0.82), Peridiniales (0.78), and Protoperidiniaceae (0.72) fall below tau
+    reapply = client.post(f"/api/runs/{run_id}/reapply-threshold", json={"threshold_tau": 0.85})
+    assert reapply.status_code == 200
+    bio_high = client.get(f"/api/runs/{run_id}/biodiversity").json()
+    assert bio_high["novel_clusters"][1]["nearest_lineage"] == "Eukaryota > TSAR > Alveolata > Dinoflagellata"
