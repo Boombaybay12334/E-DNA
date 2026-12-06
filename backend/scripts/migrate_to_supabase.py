@@ -26,6 +26,7 @@ if str(BACKEND_DIR) not in sys.path:
 from app.database.connection import Base, build_engine, normalize_database_url  # noqa: E402
 from app.database.models import (  # noqa: E402
     AnalysisRunModel,
+    BiodiversityAnalysisModel,
     ClassificationResultModel,
     RunErrorModel,
     RunWarningModel,
@@ -91,6 +92,7 @@ def copy_sqlite_to_target(
         "run_errors": 0,
         "run_warnings": 0,
         "classification_results": 0,
+        "biodiversity_analyses": 0,
         "skipped_runs": 0,
     }
 
@@ -226,6 +228,27 @@ def copy_sqlite_to_target(
                         )
                         copied_counts["classification_results"] += 1
 
+                # 6. biodiversity_analyses
+                if source_inspector.has_table("biodiversity_analyses"):
+                    bio_rows = (
+                        src_db.query(BiodiversityAnalysisModel)
+                        .filter(BiodiversityAnalysisModel.run_id.in_(new_run_ids))
+                        .all()
+                    )
+                    for bio in bio_rows:
+                        dst_db.add(
+                            BiodiversityAnalysisModel(
+                                run_id=bio.run_id,
+                                has_abundance_table=bio.has_abundance_table,
+                                has_metadata_table=bio.has_metadata_table,
+                                abundance_data=bio.abundance_data,
+                                metadata_data=bio.metadata_data,
+                                biodiversity_payload=bio.biodiversity_payload,
+                                updated_at=bio.updated_at,
+                            )
+                        )
+                        copied_counts["biodiversity_analyses"] += 1
+
             dst_db.commit()
         except Exception:
             dst_db.rollback()
@@ -243,6 +266,7 @@ def get_target_row_counts(target_engine: Engine) -> Dict[str, int]:
         ("run_errors", RunErrorModel),
         ("run_warnings", RunWarningModel),
         ("classification_results", ClassificationResultModel),
+        ("biodiversity_analyses", BiodiversityAnalysisModel),
     ]
     counts: Dict[str, int] = {}
     with TargetSession() as db:
@@ -298,7 +322,8 @@ def migrate_to_supabase(
                 f"sequences={copied['sequence_records']}, "
                 f"errors={copied['run_errors']}, "
                 f"warnings={copied['run_warnings']}, "
-                f"results={copied['classification_results']}"
+                f"results={copied['classification_results']}, "
+                f"biodiversity={copied['biodiversity_analyses']}"
             )
         else:
             print("[3/4] No populated local SQLite database found; skipping row copy.")

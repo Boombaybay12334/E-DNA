@@ -1,4 +1,4 @@
-from typing import List, Optional, Tuple, Dict
+from typing import List, Optional, Tuple, Dict, Any
 from sqlalchemy.orm import Session
 from sqlalchemy import func, desc
 from app.database.models import (
@@ -7,6 +7,7 @@ from app.database.models import (
     RunErrorModel,
     RunWarningModel,
     ClassificationResultModel,
+    BiodiversityAnalysisModel,
 )
 from app.schemas.result import ClassificationResultPayload
 
@@ -252,5 +253,59 @@ class RunRepository:
         return (
             db.query(ClassificationResultModel)
             .filter(ClassificationResultModel.run_id == run_id)
+            .first()
+        )
+
+    @staticmethod
+    def save_biodiversity_analysis(
+        db: Session,
+        run_id: str,
+        has_abundance_table: bool,
+        has_metadata_table: bool,
+        abundance_data: Optional[Dict[str, Any]],
+        metadata_data: Optional[Dict[str, Any]],
+        biodiversity_payload: Optional[Dict[str, Any]],
+    ) -> BiodiversityAnalysisModel:
+        """Creates or updates the biodiversity analysis record for a given run."""
+        try:
+            existing = (
+                db.query(BiodiversityAnalysisModel)
+                .filter(BiodiversityAnalysisModel.run_id == run_id)
+                .first()
+            )
+            if existing:
+                existing.has_abundance_table = has_abundance_table
+                existing.has_metadata_table = has_metadata_table
+                existing.abundance_data = abundance_data
+                existing.metadata_data = metadata_data
+                existing.biodiversity_payload = biodiversity_payload
+                model = existing
+            else:
+                model = BiodiversityAnalysisModel(
+                    run_id=run_id,
+                    has_abundance_table=has_abundance_table,
+                    has_metadata_table=has_metadata_table,
+                    abundance_data=abundance_data,
+                    metadata_data=metadata_data,
+                    biodiversity_payload=biodiversity_payload,
+                )
+                db.add(model)
+
+            db.commit()
+            db.refresh(model)
+            return model
+        except Exception:
+            db.rollback()
+            raise
+
+    @staticmethod
+    def get_biodiversity_analysis(
+        db: Session,
+        run_id: str,
+    ) -> Optional[BiodiversityAnalysisModel]:
+        """Retrieves persistent biodiversity analysis data for an Analysis Run."""
+        return (
+            db.query(BiodiversityAnalysisModel)
+            .filter(BiodiversityAnalysisModel.run_id == run_id)
             .first()
         )

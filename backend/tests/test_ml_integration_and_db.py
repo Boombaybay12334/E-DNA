@@ -267,6 +267,7 @@ def test_models_compile_cleanly_for_postgresql_dialect():
         "run_errors",
         "run_warnings",
         "classification_results",
+        "biodiversity_analyses",
     }
     assert expected_tables.issubset(set(Base.metadata.tables.keys()))
 
@@ -276,7 +277,7 @@ def test_models_compile_cleanly_for_postgresql_dialect():
         assert table_name in ddl
         if table_name != "analysis_runs":
             assert "ON DELETE CASCADE" in ddl
-        if table_name in ("sequence_records", "run_warnings", "classification_results"):
+        if table_name in ("sequence_records", "run_warnings", "classification_results", "biodiversity_analyses"):
             assert "JSONB" in ddl
 
 

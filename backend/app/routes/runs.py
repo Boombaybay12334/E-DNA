@@ -16,13 +16,19 @@ from app.config import settings
 from app.database.connection import get_db
 from app.database.repositories import RunRepository
 from app.services.fasta_parser import parse_fasta_text
+from app.services.biodiversity_service import (
+    BiodiversityService,
+    parse_abundance_table,
+    parse_metadata_table,
+    read_table_upload,
+)
 from app.services.ml_client import (
     MLServiceClient,
     build_valid_fasta,
     merge_and_validate_contract_payload,
 )
 from app.services.run_service import RunService
-from app.services.validation import sanitize_filename
+from app.services.validation import sanitize_filename, validate_fasta_content
 from app.schemas.run import (
     RunDetailResponse,
     RunListResponse,
@@ -50,6 +56,8 @@ router = APIRouter(prefix="/runs", tags=["Analysis Run Management"])
 )
 async def create_analysis_run(
     file: UploadFile = File(..., description="FASTA sequence file (.fasta, .fa, .fna)"),
+    abundance_file: Optional[UploadFile] = File(None, description="Optional ASV abundance CSV/TSV table"),
+    metadata_file: Optional[UploadFile] = File(None, description="Optional sample metadata CSV/TSV table"),
     threshold_tau: Optional[float] = Form(0.60, description="Operating confidence threshold tau (default 0.60)"),
     reference_database: Optional[str] = Form("PR2 v5.0.0", description="Target taxonomic reference database"),
     marker_gene: Optional[str] = Form("18S rRNA", description="Target amplicon gene"),
@@ -101,6 +109,64 @@ async def create_analysis_run(
                 detail="File contains binary content that could not be decoded as text.",
             )
 
+    # 3b. Optional Biodiversity Table Ingestion & Cross-File Reconciliation
+    abundance_data = None
+    metadata_data = None
+    reconcile_warnings = []
+    has_abundance_table = False
+    has_metadata_table = False
+
+    if abundance_file is not None or metadata_file is not None:
+        pre_validation = validate_fasta_content(
+            filename=filename,
+            content_str=content_str,
+            file_size_bytes=total_bytes,
+        )
+        fasta_seq_ids = [s.sequence_id for s in pre_validation.sequences]
+        valid_seq_ids = [s.sequence_id for s in pre_validation.sequences if s.valid]
+
+        if abundance_file is not None:
+            ab_filename, ab_content = await read_table_upload(
+                abundance_file,
+                max_bytes=settings.MAX_ABUNDANCE_FILE_SIZE_BYTES,
+                label="abundance table",
+            )
+            try:
+                abundance_data, ab_warnings = parse_abundance_table(
+                    content_str=ab_content,
+                    filename=ab_filename,
+                    fasta_seq_ids=fasta_seq_ids,
+                    valid_seq_ids=valid_seq_ids,
+                )
+                has_abundance_table = True
+                reconcile_warnings.extend(ab_warnings)
+            except ValueError as exc:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=str(exc),
+                )
+
+        if metadata_file is not None:
+            md_filename, md_content = await read_table_upload(
+                metadata_file,
+                max_bytes=settings.MAX_METADATA_FILE_SIZE_BYTES,
+                label="metadata table",
+            )
+            try:
+                sample_ids_for_md = abundance_data["sample_ids"] if abundance_data is not None else None
+                metadata_data, md_warnings = parse_metadata_table(
+                    content_str=md_content,
+                    filename=md_filename,
+                    abundance_sample_ids=sample_ids_for_md,
+                )
+                has_metadata_table = metadata_data is not None
+                reconcile_warnings.extend(md_warnings)
+            except ValueError as exc:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=str(exc),
+                )
+
     # 4. Process validation and persist Analysis Run
     run_detail = RunService.create_run_from_upload(
         db=db,
@@ -112,9 +178,12 @@ async def create_analysis_run(
         marker_region=marker_region or "V4",
         target_group=target_group or "eukaryotes",
         reference_database=reference_database or "PR2 v5.0.0",
+        extra_warnings=reconcile_warnings,
     )
 
     # 5. Trigger external ML classification when ML_SERVICE_URL is configured and valid sequences exist
+    effective_tau = threshold_tau if threshold_tau is not None else 0.60
+    validated_payload = None
     ml_service_url = (settings.ML_SERVICE_URL or "").strip()
     if ml_service_url and run_detail.valid_sequences > 0:
         try:
@@ -140,7 +209,6 @@ async def create_analysis_run(
             valid_fasta = build_valid_fasta(seq_records, parsed_raw_seqs)
 
             if valid_fasta.strip():
-                effective_tau = threshold_tau if threshold_tau is not None else 0.60
                 ml_client = MLServiceClient(
                     base_url=ml_service_url,
                     timeout_seconds=settings.ML_SERVICE_TIMEOUT_SECONDS,
@@ -162,9 +230,6 @@ async def create_analysis_run(
                     payload=validated_payload,
                     is_synthetic=False,
                 )
-                updated_detail = RunService.get_run_detail(db=db, run_id=run_detail.run_id)
-                if updated_detail is not None:
-                    return updated_detail
         except Exception as exc:
             logger.error(
                 "External ML classification failed for run %s; falling back to unclassified: %s",
@@ -173,8 +238,65 @@ async def create_analysis_run(
                 exc_info=True,
             )
             db.rollback()
+            validated_payload = None
 
-    return run_detail
+    # 6. Compute & persist Biodiversity Analysis when classification succeeded or abundance data was provided
+    if validated_payload is not None or has_abundance_table:
+        try:
+            if validated_payload is not None:
+                payload_dict = validated_payload.model_dump(mode="json")
+                bio_sequences = payload_dict.get("sequences") or []
+                bio_ranks = list((payload_dict.get("run") or {}).get("ranks") or [])
+            else:
+                seq_models, _ = RunRepository.get_sequences(
+                    db=db,
+                    run_id=run_detail.run_id,
+                    limit=max(run_detail.total_sequences, 1),
+                    offset=0,
+                )
+                bio_ranks = [
+                    "domain", "supergroup", "division", "subdivision",
+                    "class", "order", "family", "genus",
+                ]
+                bio_sequences = [
+                    {
+                        "id": s.sequence_id,
+                        "status": "unassigned" if s.valid else "invalid_input",
+                        "assigned_depth": 0,
+                        "lineage": [],
+                        "extras": None,
+                    }
+                    for s in seq_models
+                ]
+
+            biodiversity_payload = BiodiversityService.compute_biodiversity_payload(
+                run_id=run_detail.run_id,
+                sequences=bio_sequences,
+                ranks=bio_ranks,
+                tau=effective_tau,
+                abundance_data=abundance_data,
+                metadata_data=metadata_data,
+            )
+            RunRepository.save_biodiversity_analysis(
+                db=db,
+                run_id=run_detail.run_id,
+                has_abundance_table=has_abundance_table,
+                has_metadata_table=has_metadata_table,
+                abundance_data=abundance_data,
+                metadata_data=metadata_data,
+                biodiversity_payload=biodiversity_payload,
+            )
+        except Exception as exc:
+            logger.error(
+                "Failed to persist biodiversity analysis for run %s: %s",
+                run_detail.run_id,
+                exc,
+                exc_info=True,
+            )
+            db.rollback()
+
+    refreshed_detail = RunService.get_run_detail(db=db, run_id=run_detail.run_id)
+    return refreshed_detail if refreshed_detail is not None else run_detail
 
 
 @router.get(

@@ -14,6 +14,8 @@ from sqlalchemy.orm import Session
 
 from app.database.connection import get_db
 from app.services.result_service import ResultProcessingService
+from app.services.biodiversity_service import BiodiversityService
+from app.database.repositories import RunRepository
 from app.schemas.result import (
     ContractValidationReport,
     SyntheticFixtureResponse,
@@ -118,6 +120,26 @@ async def attach_result_to_run(
             payload=payload,
             is_synthetic=False,
         )
+        bio_model = RunRepository.get_biodiversity_analysis(db, run_id)
+        if bio_model is not None:
+            payload_dict = payload.model_dump(mode="json")
+            updated_bio = BiodiversityService.compute_biodiversity_payload(
+                run_id=run_id,
+                sequences=list(payload_dict.get("sequences") or []),
+                ranks=list((payload_dict.get("run") or {}).get("ranks") or []),
+                tau=float(payload.run.threshold.tau),
+                abundance_data=bio_model.abundance_data,
+                metadata_data=bio_model.metadata_data,
+            )
+            RunRepository.save_biodiversity_analysis(
+                db=db,
+                run_id=run_id,
+                has_abundance_table=bio_model.has_abundance_table,
+                has_metadata_table=bio_model.has_metadata_table,
+                abundance_data=bio_model.abundance_data,
+                metadata_data=bio_model.metadata_data,
+                biodiversity_payload=updated_bio,
+            )
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

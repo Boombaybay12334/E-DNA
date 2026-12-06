@@ -5,6 +5,7 @@ import {
   IconTable,
   IconUploadCloud,
   IconBarChart,
+  IconPieChart,
   IconShieldCheck,
   IconX,
 } from '../common/icons';
@@ -48,6 +49,12 @@ export const AppSidebar: FC<AppSidebarProps> = ({
       label: 'Community Insights',
       description: 'Composition & sensitivity curves',
       icon: IconBarChart,
+    },
+    {
+      id: 'biodiversity' as AppView,
+      label: 'Biodiversity Analysis',
+      description: 'Alpha, Beta & PCoA ordination',
+      icon: IconPieChart,
     },
   ];
 

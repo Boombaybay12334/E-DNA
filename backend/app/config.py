@@ -40,6 +40,8 @@ class Settings(BaseSettings):
 
     # File constraints & Validation thresholds
     MAX_FILE_SIZE_BYTES: int = 10 * 1024 * 1024  # 10 MB limit
+    MAX_ABUNDANCE_FILE_SIZE_BYTES: int = 15 * 1024 * 1024  # 15 MB limit
+    MAX_METADATA_FILE_SIZE_BYTES: int = 5 * 1024 * 1024  # 5 MB limit
     MIN_SEQUENCE_LENGTH: int = 200  # 18S V4 minimal expected amplicon length
     MAX_SEQUENCE_LENGTH: int = 2000
     ALLOWED_EXTENSIONS: List[str] = [".fasta", ".fa", ".fna"]

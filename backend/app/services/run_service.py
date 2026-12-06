@@ -63,6 +63,7 @@ class RunService:
         marker_region: str = "V4",
         target_group: str = "eukaryotes",
         reference_database: str = "PR2 v5.0.0",
+        extra_warnings: Optional[List[dict]] = None,
     ) -> RunDetailResponse:
         """
         Validates uploaded FASTA content and creates a persistent Analysis Run.
@@ -84,6 +85,8 @@ class RunService:
 
         run_status = "validated" if validation_res.validation_status == "valid" else "failed"
 
+        all_extra_warnings = extra_warnings or []
+
         run_dict = {
             "run_id": run_id,
             "filename": filename,
@@ -91,7 +94,7 @@ class RunService:
             "total_sequences": validation_res.total_sequences,
             "valid_sequences": validation_res.valid_sequences,
             "invalid_sequences": validation_res.invalid_sequences,
-            "qc_warning_count": len(validation_res.warnings),
+            "qc_warning_count": len(validation_res.warnings) + len(all_extra_warnings),
             "validation_status": validation_res.validation_status,
             "run_status": run_status,
             "classification_status": "unclassified",
@@ -124,6 +127,13 @@ class RunService:
         warnings_data = [
             {"sequence_id": w.sequence_id, "qc_flags": w.qc_flags, "message": w.message}
             for w in validation_res.warnings
+        ] + [
+            {
+                "sequence_id": w.get("sequence_id", "CROSS_FILE_RECONCILIATION"),
+                "qc_flags": w.get("qc_flags", []),
+                "message": w["message"],
+            }
+            for w in all_extra_warnings
         ]
 
         # 5. Persist via repository

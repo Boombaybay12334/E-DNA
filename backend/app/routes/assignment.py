@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.database.connection import get_db
 from app.services.assignment_service import TaxonomicAssignmentService
+from app.services.biodiversity_service import BiodiversityService
 from app.services.result_service import ResultProcessingService
 from app.schemas.result import ClassificationResultPayload, RunResultAttachmentResponse
 from app.schemas.assignment import (
@@ -110,6 +111,32 @@ def reapply_threshold_to_saved_run(
             run_id=run_id,
             payload=updated_payload,
             is_synthetic=result_model.is_synthetic,
+        )
+
+        # Keep biodiversity metrics synchronized with updated Contract v1.0 payload & tau
+        bio_model = RunRepository.get_biodiversity_analysis(db, run_id)
+        updated_dict = updated_payload.model_dump(mode="json")
+        abundance_data = bio_model.abundance_data if bio_model else None
+        metadata_data = bio_model.metadata_data if bio_model else None
+        has_abundance = bio_model.has_abundance_table if bio_model else False
+        has_metadata = bio_model.has_metadata_table if bio_model else False
+
+        updated_bio = BiodiversityService.compute_biodiversity_payload(
+            run_id=run_id,
+            sequences=list(updated_dict.get("sequences") or []),
+            ranks=list((updated_dict.get("run") or {}).get("ranks") or []),
+            tau=float(updated_payload.run.threshold.tau),
+            abundance_data=abundance_data,
+            metadata_data=metadata_data,
+        )
+        RunRepository.save_biodiversity_analysis(
+            db=db,
+            run_id=run_id,
+            has_abundance_table=has_abundance,
+            has_metadata_table=has_metadata,
+            abundance_data=abundance_data,
+            metadata_data=metadata_data,
+            biodiversity_payload=updated_bio,
         )
     except ValueError as e:
         raise HTTPException(

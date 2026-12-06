@@ -91,6 +91,12 @@ class AnalysisRunModel(Base):
         uselist=False,
         cascade="all, delete-orphan",
     )
+    biodiversity_analysis = relationship(
+        "BiodiversityAnalysisModel",
+        back_populates="run",
+        uselist=False,
+        cascade="all, delete-orphan",
+    )
 
 
 class SequenceRecordModel(Base):
@@ -174,3 +180,28 @@ class ClassificationResultModel(Base):
     created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
 
     run = relationship("AnalysisRunModel", back_populates="classification_result")
+
+
+class BiodiversityAnalysisModel(Base):
+    """
+    Persistent store for parsed abundance matrices, sample metadata, and computed
+    Alpha/Beta/Relative-Abundance biodiversity metrics synchronized with active threshold tau.
+    """
+    __tablename__ = "biodiversity_analyses"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    run_id = Column(
+        String(64),
+        ForeignKey("analysis_runs.run_id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,
+        index=True,
+    )
+    has_abundance_table = Column(Boolean, default=False, nullable=False)
+    has_metadata_table = Column(Boolean, default=False, nullable=False)
+    abundance_data = Column(JSON_VARIANT, nullable=True)
+    metadata_data = Column(JSON_VARIANT, nullable=True)
+    biodiversity_payload = Column(JSON_VARIANT, nullable=True)
+    updated_at = Column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)
+
+    run = relationship("AnalysisRunModel", back_populates="biodiversity_analysis")

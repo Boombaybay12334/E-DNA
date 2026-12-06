@@ -96,4 +96,4 @@ export interface ClassificationResult {
   disclaimer?: string;
 }
 
-export type AppView = 'overview' | 'results' | 'upload' | 'insights';
+export type AppView = 'overview' | 'results' | 'upload' | 'insights' | 'biodiversity';

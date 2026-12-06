@@ -16,6 +16,7 @@ import { OverviewDashboard } from './components/dashboard/OverviewDashboard';
 import { ResultsTable } from './components/results/ResultsTable';
 import { UploadView } from './components/upload/UploadView';
 import { CommunityInsightsView } from './components/insights/CommunityInsightsView';
+import { BiodiversityDashboard } from './components/insights/BiodiversityDashboard';
 import { SequenceDetailDrawer } from './components/results/SequenceDetailDrawer';
 import { RunMetadataModal } from './components/metadata/RunMetadataModal';
 import { MethodGuideModal } from './components/common/MethodGuideModal';
@@ -366,6 +367,17 @@ export function App() {
                 {currentView === 'insights' &&
                   (activeRun ? (
                     <CommunityInsightsView
+                      result={activeRun}
+                      tau={tau}
+                      isReapplyingThreshold={isReapplyingThreshold}
+                    />
+                  ) : (
+                    renderEmptyWorkspaceState()
+                  ))}
+
+                {currentView === 'biodiversity' &&
+                  (activeRun ? (
+                    <BiodiversityDashboard
                       result={activeRun}
                       tau={tau}
                       isReapplyingThreshold={isReapplyingThreshold}

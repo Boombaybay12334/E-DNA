@@ -10,6 +10,7 @@ from app.routes.upload import router as upload_router
 from app.routes.runs import router as runs_router
 from app.routes.results import router as results_router
 from app.routes.assignment import router as assignment_router
+from app.routes.biodiversity import router as biodiversity_router
 
 # Configure logging
 logging.basicConfig(
@@ -71,6 +72,7 @@ app.include_router(upload_router, prefix=settings.API_PREFIX)
 app.include_router(runs_router, prefix=settings.API_PREFIX)
 app.include_router(results_router, prefix=settings.API_PREFIX)
 app.include_router(assignment_router, prefix=settings.API_PREFIX)
+app.include_router(biodiversity_router, prefix=settings.API_PREFIX)
 
 
 @app.get("/", tags=["Root"])

@@ -22,6 +22,8 @@ import {
   IconCheckCircle,
   IconXCircle,
   IconCheck,
+  IconFileSpreadsheet,
+  IconChevronRight,
 } from '../common/icons';
 
 interface UploadViewProps {
@@ -42,6 +44,13 @@ export const UploadView: React.FC<UploadViewProps> = ({ onRunCreated, defaultTau
   const [isCreatingRun, setIsCreatingRun] = useState<boolean>(false);
   const [apiError, setApiError] = useState<string | null>(null);
   const [validationResponse, setValidationResponse] = useState<ValidateFastaResponse | null>(null);
+
+  // Optional biodiversity table files
+  const [showBiodiversityTables, setShowBiodiversityTables] = useState<boolean>(false);
+  const [abundanceFile, setAbundanceFile] = useState<File | null>(null);
+  const [metadataFile, setMetadataFile] = useState<File | null>(null);
+  const abundanceInputRef = useRef<HTMLInputElement>(null);
+  const metadataInputRef = useRef<HTMLInputElement>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -95,6 +104,8 @@ export const UploadView: React.FC<UploadViewProps> = ({ onRunCreated, defaultTau
         marker_gene: '18S rRNA',
         marker_region: 'V4',
         target_group: 'eukaryotes',
+        abundance_file: abundanceFile,
+        metadata_file: metadataFile,
       });
 
       // 2. When ML classification completed, fetch the stored Contract v1.0 results
@@ -127,6 +138,25 @@ export const UploadView: React.FC<UploadViewProps> = ({ onRunCreated, defaultTau
     setApiError(null);
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
+    }
+  };
+
+  const handleOptionalTableSelect = (
+    file: File,
+    kind: 'abundance' | 'metadata'
+  ) => {
+    const ext = file.name.slice(file.name.lastIndexOf('.')).toLowerCase();
+    if (!['.csv', '.tsv'].includes(ext)) {
+      setApiError(
+        `Unsupported ${kind} file extension '${ext}'. Allowed extensions: .csv, .tsv.`
+      );
+      return;
+    }
+    setApiError(null);
+    if (kind === 'abundance') {
+      setAbundanceFile(file);
+    } else {
+      setMetadataFile(file);
     }
   };
 
@@ -326,6 +356,171 @@ export const UploadView: React.FC<UploadViewProps> = ({ onRunCreated, defaultTau
               <span>Backend Communication / Validation Error</span>
             </div>
             <p className="leading-relaxed">{apiError}</p>
+          </div>
+        )}
+      </div>
+
+      {/* Optional: Biodiversity Tables (Abundance & Metadata) */}
+      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-[0_1px_3px_rgba(0,0,0,0.04)] overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setShowBiodiversityTables((prev) => !prev)}
+          className="w-full px-6 py-4 flex items-center justify-between text-left hover:bg-slate-50/70 transition-colors cursor-pointer"
+        >
+          <div className="flex items-center gap-2.5">
+            <IconFileSpreadsheet className="w-4 h-4 text-teal-600 shrink-0" />
+            <div>
+              <span className="text-sm font-bold text-slate-900">
+                Optional: Biodiversity Tables (Abundance &amp; Metadata)
+              </span>
+              <p className="text-[11px] text-slate-500">
+                Attach per-sample ASV counts and environmental metadata to unlock weighted Alpha, Beta (Bray-Curtis / Jaccard), and PCoA ordination
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            {(abundanceFile || metadataFile) && (
+              <span className="text-[10px] font-mono font-semibold bg-teal-50 text-teal-800 border border-teal-200 px-2 py-0.5 rounded-full">
+                {[abundanceFile ? 'Abundance' : null, metadataFile ? 'Metadata' : null]
+                  .filter(Boolean)
+                  .join(' + ')}
+              </span>
+            )}
+            <IconChevronRight
+              className={`w-4 h-4 text-slate-400 transition-transform ${
+                showBiodiversityTables ? 'rotate-90' : ''
+              }`}
+            />
+          </div>
+        </button>
+
+        {showBiodiversityTables && (
+          <div className="px-6 pb-6 pt-2 border-t border-slate-100 grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* ASV Abundance Table Dropzone */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-bold text-slate-800">
+                  ASV Abundance Table (.csv / .tsv)
+                </label>
+                {abundanceFile && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAbundanceFile(null);
+                      if (abundanceInputRef.current) abundanceInputRef.current.value = '';
+                    }}
+                    className="text-[11px] font-semibold text-rose-600 hover:text-rose-800 cursor-pointer"
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
+              <div
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  if (e.dataTransfer.files?.[0]) {
+                    handleOptionalTableSelect(e.dataTransfer.files[0], 'abundance');
+                  }
+                }}
+                onClick={() => abundanceInputRef.current?.click()}
+                className={`border-2 border-dashed rounded-xl p-4 text-center cursor-pointer transition-colors ${
+                  abundanceFile
+                    ? 'border-teal-400 bg-teal-50/40'
+                    : 'border-slate-300 bg-slate-50/50 hover:border-slate-400'
+                }`}
+              >
+                <input
+                  ref={abundanceInputRef}
+                  type="file"
+                  accept=".csv,.tsv"
+                  className="hidden"
+                  onChange={(e) => {
+                    if (e.target.files?.[0]) {
+                      handleOptionalTableSelect(e.target.files[0], 'abundance');
+                    }
+                  }}
+                />
+                {abundanceFile ? (
+                  <div className="text-xs space-y-0.5">
+                    <p className="font-mono font-bold text-teal-900 truncate">{abundanceFile.name}</p>
+                    <p className="text-[11px] text-teal-700 font-mono">
+                      {(abundanceFile.size / 1024).toFixed(1)} KB attached
+                    </p>
+                  </div>
+                ) : (
+                  <div className="text-xs text-slate-600">
+                    Drop abundance table or <span className="text-teal-600 font-semibold underline">browse</span>
+                  </div>
+                )}
+              </div>
+              <p className="text-[11px] text-slate-400 font-mono">
+                Format: asv_id, sample_1, sample_2, ... (max 15 MB)
+              </p>
+            </div>
+
+            {/* Sample Metadata Table Dropzone */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-bold text-slate-800">
+                  Sample Metadata Table (.csv / .tsv)
+                </label>
+                {metadataFile && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMetadataFile(null);
+                      if (metadataInputRef.current) metadataInputRef.current.value = '';
+                    }}
+                    className="text-[11px] font-semibold text-rose-600 hover:text-rose-800 cursor-pointer"
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
+              <div
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  if (e.dataTransfer.files?.[0]) {
+                    handleOptionalTableSelect(e.dataTransfer.files[0], 'metadata');
+                  }
+                }}
+                onClick={() => metadataInputRef.current?.click()}
+                className={`border-2 border-dashed rounded-xl p-4 text-center cursor-pointer transition-colors ${
+                  metadataFile
+                    ? 'border-indigo-400 bg-indigo-50/40'
+                    : 'border-slate-300 bg-slate-50/50 hover:border-slate-400'
+                }`}
+              >
+                <input
+                  ref={metadataInputRef}
+                  type="file"
+                  accept=".csv,.tsv"
+                  className="hidden"
+                  onChange={(e) => {
+                    if (e.target.files?.[0]) {
+                      handleOptionalTableSelect(e.target.files[0], 'metadata');
+                    }
+                  }}
+                />
+                {metadataFile ? (
+                  <div className="text-xs space-y-0.5">
+                    <p className="font-mono font-bold text-indigo-900 truncate">{metadataFile.name}</p>
+                    <p className="text-[11px] text-indigo-700 font-mono">
+                      {(metadataFile.size / 1024).toFixed(1)} KB attached
+                    </p>
+                  </div>
+                ) : (
+                  <div className="text-xs text-slate-600">
+                    Drop metadata table or <span className="text-teal-600 font-semibold underline">browse</span>
+                  </div>
+                )}
+              </div>
+              <p className="text-[11px] text-slate-400 font-mono">
+                Format: sample_id, site, depth, habitat, ... (max 5 MB)
+              </p>
+            </div>
           </div>
         )}
       </div>

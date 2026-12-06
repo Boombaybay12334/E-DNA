@@ -123,6 +123,7 @@ export async function validateFastaFile(file: File): Promise<ValidateFastaRespon
 }
 
 import type { ClassificationResult, SequenceRecord } from '../types/contract';
+import type { BiodiversityPayload } from '../types/biodiversity';
 
 export interface RunSummaryItem {
   run_id: string;
@@ -185,6 +186,8 @@ export interface CreateRunOptions {
   marker_gene?: string;
   marker_region?: string;
   target_group?: string;
+  abundance_file?: File | null;
+  metadata_file?: File | null;
 }
 
 export interface RunListResponse {
@@ -373,6 +376,12 @@ export async function createAnalysisRun(
   if (options?.target_group) {
     formData.append('target_group', options.target_group);
   }
+  if (options?.abundance_file) {
+    formData.append('abundance_file', options.abundance_file);
+  }
+  if (options?.metadata_file) {
+    formData.append('metadata_file', options.metadata_file);
+  }
 
   const controller = new AbortController();
   const timeoutMs = 300_000;
@@ -495,6 +504,31 @@ export async function attachResultToRun(
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
     throw new Error(`Error attaching result to run '${runId}': ${msg}`);
+  }
+}
+
+/**
+ * Fetches Alpha, Relative Abundance, and Beta/PCoA biodiversity metrics for a run
+ * from GET /api/runs/{run_id}/biodiversity.
+ */
+export async function getRunBiodiversity(runId: string): Promise<BiodiversityPayload> {
+  const url = `${API_BASE_URL}/api/runs/${encodeURIComponent(runId)}/biodiversity`;
+  try {
+    const res = await apiFetch(url, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+
+    if (!res.ok) {
+      const errJson = await res.json().catch(() => null);
+      const detail = errJson?.detail || `HTTP ${res.status}: ${res.statusText}`;
+      throw new Error(detail);
+    }
+
+    return (await res.json()) as BiodiversityPayload;
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    throw new Error(`Error fetching biodiversity analysis for run '${runId}': ${msg}`);
   }
 }
 
