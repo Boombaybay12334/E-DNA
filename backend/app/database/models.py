@@ -12,8 +12,12 @@ from sqlalchemy import (
     ForeignKey,
     JSON,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import relationship
 from app.database.connection import Base
+
+# Use native JSONB on PostgreSQL (Supabase) and standard JSON on SQLite
+JSON_VARIANT = JSON().with_variant(JSONB(), "postgresql")
 
 
 def utc_now() -> datetime:
@@ -104,7 +108,7 @@ class SequenceRecordModel(Base):
     header = Column(Text, nullable=True)
     length = Column(Integer, nullable=False)
     valid = Column(Boolean, nullable=False, default=True)
-    qc_flags = Column(JSON, nullable=False, default=list)
+    qc_flags = Column(JSON_VARIANT, nullable=False, default=list)
     order_index = Column(Integer, nullable=False, index=True)
 
     run = relationship("AnalysisRunModel", back_populates="sequences")
@@ -129,7 +133,7 @@ class RunWarningModel(Base):
     id = Column(Integer, primary_key=True, autoincrement=True)
     run_id = Column(String(64), ForeignKey("analysis_runs.run_id", ondelete="CASCADE"), nullable=False, index=True)
     sequence_id = Column(String(128), nullable=False)
-    qc_flags = Column(JSON, nullable=False, default=list)
+    qc_flags = Column(JSON_VARIANT, nullable=False, default=list)
     message = Column(Text, nullable=False)
 
     run = relationship("AnalysisRunModel", back_populates="warnings")
@@ -163,9 +167,9 @@ class ClassificationResultModel(Base):
     threshold_tau = Column(Float, nullable=False)
     threshold_rule = Column(Text, nullable=True)
     confidence_semantics = Column(Text, nullable=True)
-    ranks = Column(JSON, nullable=False)  # Dynamic rank list e.g. ["domain", "supergroup", ...]
-    result_payload = Column(JSON, nullable=False)  # Complete validated contract v1.0 payload
-    summary = Column(JSON, nullable=True)
+    ranks = Column(JSON_VARIANT, nullable=False)  # Dynamic rank list e.g. ["domain", "supergroup", ...]
+    result_payload = Column(JSON_VARIANT, nullable=False)  # Complete validated contract v1.0 payload
+    summary = Column(JSON_VARIANT, nullable=True)
     is_synthetic = Column(Boolean, default=False, nullable=False)
     created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
 

@@ -22,7 +22,7 @@ logger = logging.getLogger("edna-explorer-api")
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Application lifespan manager: initializes persistent database schema on startup."""
-    logger.info("Initializing persistent SQLite database schema...")
+    logger.info("Initializing persistent database schema...")
     init_db()
     logger.info("Database schema initialized successfully.")
     yield

@@ -1,4 +1,4 @@
-from typing import List, Union
+from typing import List, Optional, Union
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -27,8 +27,16 @@ class Settings(BaseSettings):
         "http://127.0.0.1:5173",
     ]
 
-    # Database Configuration
+    # Database Configuration (PostgreSQL/Supabase or SQLite)
     DATABASE_URL: str = "sqlite:///./edna_explorer.db"
+
+    # Optional Supabase Project Credentials
+    SUPABASE_URL: Optional[str] = None
+    SUPABASE_SERVICE_ROLE_KEY: Optional[str] = None
+
+    # External ML Microservice Configuration
+    ML_SERVICE_URL: Optional[str] = None
+    ML_SERVICE_TIMEOUT_SECONDS: float = 300.0
 
     # File constraints & Validation thresholds
     MAX_FILE_SIZE_BYTES: int = 10 * 1024 * 1024  # 10 MB limit
@@ -41,6 +49,14 @@ class Settings(BaseSettings):
     def parse_cors_origins(cls, value: Union[List[str], str]) -> List[str]:
         if isinstance(value, str):
             return [origin.strip() for origin in value.split(",") if origin.strip()]
+        return value
+
+    @field_validator("ML_SERVICE_URL", mode="before")
+    @classmethod
+    def normalize_ml_service_url(cls, value: Optional[str]) -> Optional[str]:
+        if isinstance(value, str):
+            stripped = value.strip().rstrip("/")
+            return stripped or None
         return value
 
 

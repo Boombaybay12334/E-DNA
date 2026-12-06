@@ -1,10 +1,20 @@
-import pytest
-from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
-from sqlalchemy.pool import StaticPool
-from app.database.connection import Base, get_db
-from app.main import app
+import os
+import tempfile
+
+# Force isolated local SQLite settings for self-contained tests BEFORE importing app modules,
+# so developer/production backend/.env values (e.g. Supabase or live ngrok ML URL) never affect pytest.
+_test_pragma_db_fd, _test_pragma_db_path = tempfile.mkstemp(prefix="edna_pytest_", suffix=".db")
+os.close(_test_pragma_db_fd)
+os.environ["DATABASE_URL"] = f"sqlite:///{_test_pragma_db_path}"
+os.environ["ML_SERVICE_URL"] = ""
+
+import pytest  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+from sqlalchemy import create_engine  # noqa: E402
+from sqlalchemy.orm import sessionmaker  # noqa: E402
+from sqlalchemy.pool import StaticPool  # noqa: E402
+from app.database.connection import Base, get_db  # noqa: E402
+from app.main import app  # noqa: E402
 
 # Create an isolated, in-memory SQLite database dedicated exclusively to tests
 TEST_DB_URL = "sqlite:///:memory:"
@@ -22,6 +32,14 @@ def setup_test_database():
     Base.metadata.create_all(bind=test_engine)
     yield
     Base.metadata.drop_all(bind=test_engine)
+    # Clean up temporary SQLite pragma test DB files
+    for suffix in ("", "-wal", "-shm"):
+        candidate = f"{_test_pragma_db_path}{suffix}"
+        if os.path.exists(candidate):
+            try:
+                os.remove(candidate)
+            except OSError:
+                pass
 
 
 @pytest.fixture
