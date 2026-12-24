@@ -1,162 +1,28 @@
-/* Light theme with a dark app sidebar. Colour carries meaning; each state also has a glyph + label. */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
-:root {
-  /* White page and cards; light grey borders keep sections outlined. */
-  --bg: #ffffff;
-  --surface: #ffffff;
-  --surface-2: #f3f4f6;
-  --border: #e2e5e9;
-  --border-strong: #c7ccd3;
-  --ink: #0f1c2e;
-  --ink-2: #3f4a5a;
-  --ink-3: #525c6b;      /* dark enough for small text to stay readable */
-  --bar: #4f8ff0;        /* single-series chart bars */
-  --bar-muted: #a9b1bd;  /* "unassigned" / unsupported */
-  --accent: #2563eb;     /* links, active controls, focus */
-  --accent-soft: rgb(37 99 235 / 0.12);
-  --warn-bg: #fff7e0;
-  --warn-border: #e5b94a;
-  --shadow: 0 1px 2px rgb(15 28 46 / 0.05), 0 1px 3px rgb(15 28 46 / 0.04);
-  --radius: 8px;
-  --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-  --sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-
-  /* Confidence (status scale). Text colour / tint / solid fill. */
-  --good: #15803d; --good-bg: #dcfce7; --good-fill: #22c55e;
-  --mid: #a16207; --mid-bg: #fef3c7; --mid-fill: #f5b301;
-  --weak: #c2410c; --weak-bg: #ffedd5; --weak-fill: #f97316;
-  --bad: #b91c1c; --bad-bg: #fee2e2; --bad-fill: #ef4444;
-  --none: #4b5565; --none-bg: rgb(15 28 46 / 0.08);
-  /* Reference divergence: its own hue, so it never reads as a confidence level. */
-  --div: #7e22ce; --div-bg: #f3e8ff; --div-soft: #9333ea; --div-soft-bg: rgb(147 51 234 / 0.08);
-  /* Neutral info hues for tile icons. */
-  --info: #2563eb; --info-bg: #e8f0fe; --teal: #0f766e; --teal-bg: #ccfbf1;
-  color-scheme: light;
-}
-
-* { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 var(--sans); }
-h1, h2, h3 { margin: 0; line-height: 1.25; }
-h1 { font-size: 28px; letter-spacing: -0.01em; }
-h2 { font-size: 20px; }
-h3 { font-size: 16px; font-weight: 600; }
-a { color: var(--accent); }
-button, .button, select, input { font: inherit; color: inherit; }
-button, .button {
-  background: var(--surface); border: 1px solid var(--border-strong); border-radius: 6px;
-  padding: 5px 12px; cursor: pointer; text-decoration: none; display: inline-block; color: var(--ink);
-}
-button:hover:not(:disabled), .button:hover { background: var(--surface-2); }
-.button.primary, button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-.button.primary:hover, button.primary:hover:not(:disabled) { background: #1d4ed8; }
-button:disabled { opacity: 0.5; cursor: not-allowed; }
-select, input[type='search'], input[type='number'] {
-  background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); padding: 4px 8px;
-}
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-
-.mono { font-variant-numeric: tabular-nums; } /* numbers stay in the body font; only sequences use monospace */
-.muted { color: var(--ink-3); }
-.small { font-size: 12px; }
-.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.spacer { flex: 1; }
-.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-button.link, .link {
-  background: none; border: none; padding: 0; color: var(--accent); cursor: pointer; text-decoration: underline;
-}
-
-/* ---------- Shell ---------- */
-.demo-banner {
-  background: var(--warn-bg); border-bottom: 1px solid var(--warn-border); padding: 6px 16px;
-  font-size: 12px; text-align: center;
-}
-/* Shared page frame: top bar contents and main sit on the same 16px gutter. */
-:root {
-  --page-max: 1280px; --gutter: 16px; --gap: 16px; --topbar-h: 48px; --navstrip-h: 0px;
-  /* App sidebar is dark in both themes. */
-  --side-w: 232px; --side-bg: #0f1c2e; --side-ink: #e8eef6; --side-ink-2: #9fb0c4;
-  --side-active: #1f3552; --side-border: #26405f;
-}
-.app { display: grid; grid-template-columns: var(--side-w) minmax(0, 1fr); min-height: 100vh; }
-.app-main { min-width: 0; }
-.topbar {
-  position: sticky; top: 0; z-index: 10; background: var(--surface); border-bottom: 1px solid var(--border);
-}
-.topbar-inner {
-  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
-  max-width: var(--page-max); margin: 0 auto; padding: 8px var(--gutter);
-}
-.crumb { color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40ch; min-width: 0; flex: 0 1 auto; }
-.menu-button { display: none; font-size: 16px; line-height: 1; padding: 6px 10px; }
-.layout { max-width: var(--page-max); margin: 0 auto; padding: var(--gap) var(--gutter); }
-main { min-width: 0; }
-
-/* ---------- App sidebar ---------- */
-.app-sidebar {
-  position: sticky; top: 0; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; gap: 24px;
-  padding: 20px 12px 12px; background: var(--side-bg); color: var(--side-ink);
-}
-.brand {
-  display: flex; align-items: center; gap: 10px; padding: 2px 10px; color: var(--side-ink);
-  font-size: 20px; font-weight: 700; text-decoration: none; letter-spacing: -0.01em;
-}
-.app-nav ul { list-style: none; margin: 0; padding: 0; }
-.app-nav > ul { display: flex; flex-direction: column; gap: 4px; }
-.app-nav-item {
-  display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 6px;
-  color: var(--side-ink-2); text-decoration: none; font-size: 14px;
-}
-a.app-nav-item:hover { color: var(--side-ink); background: rgb(255 255 255 / 0.04); }
-.app-nav-item[aria-current='page'] { background: var(--side-active); color: var(--side-ink); font-weight: 600; }
-.app-nav-item.disabled { cursor: default; }
-/* Report sections, nested under the current page on one thin rail. */
-.app-nav .app-subnav { margin: 6px 0 8px 21px; border-left: 1px solid var(--side-border); }
-.app-subnav a {
-  display: block; margin-left: -1px; padding: 6px 10px 6px 14px; border-left: 2px solid transparent;
-  color: var(--side-ink-2); text-decoration: none; font-size: 14px; line-height: 1.35;
-}
-.app-subnav a:hover { color: var(--side-ink); }
-.app-subnav a[aria-current='location'] { color: var(--side-ink); font-weight: 600; border-left-color: var(--side-ink); }
-.project-switcher {
-  margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  padding: 10px 12px; background: rgb(255 255 255 / 0.03); border: 1px solid var(--side-border); border-radius: 6px;
-  color: var(--side-ink); text-align: left;
-}
-.project-switcher:disabled { opacity: 1; cursor: default; }
-.project-switcher-text { display: flex; flex-direction: column; min-width: 0; }
-.project-switcher-label { font-size: 12px; color: var(--side-ink-2); }
-.project-switcher-name { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.app-sidebar :focus-visible { outline-color: var(--side-ink); }
-.sidebar-backdrop { display: none; }
-
-/* In-page section strip: only on narrow screens (desktop uses the sidebar's nested list). */
-.section-nav { display: none; }
-
-@media (max-width: 860px) {
-  .app { grid-template-columns: minmax(0, 1fr); }
-  /* Sidebar becomes an off-canvas drawer opened from the top bar. */
-  .app-sidebar {
-    position: fixed; top: 0; bottom: 0; left: 0; width: 264px; z-index: 40;
-    transform: translateX(-100%); transition: transform 0.2s ease;
+@layer base {
+  *, ::before, ::after {
+    box-sizing: border-box;
   }
-  .app-sidebar.open { transform: none; }
-  .sidebar-backdrop { display: block; position: fixed; inset: 0; z-index: 39; background: rgb(0 0 0 / 0.45); }
-  .menu-button { display: inline-block; }
-  .layout { padding-top: 0; }
-  .section-nav {
-    display: block; position: sticky; top: var(--topbar-h); z-index: 9; margin: 0 calc(-1 * var(--gutter)) var(--gap);
-    background: var(--bg); border-bottom: 1px solid var(--border);
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+    background-color: #f8fafc;
+    color: #1e293b;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
-  .nav-inner {
-    list-style: none; margin: 0; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none;
-    padding: 0 var(--gutter);
+
+  #root {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
   }
-  .nav-inner::-webkit-scrollbar { display: none; }
-  .section-nav a {
-    display: block; white-space: nowrap; padding: 10px 8px; font-size: 14px; color: var(--ink-2);
-    text-decoration: none; border-bottom: 2px solid transparent;
-  }
-  .section-nav a[aria-current='location'] { color: var(--ink); font-weight: 600; border-bottom-color: var(--ink); }
 }
 
 /* ---------- Sections ---------- */
@@ -613,42 +479,44 @@ button.bar-row.clickable:hover { background: var(--accent-soft); }
   box-shadow: var(--shadow-hover); pointer-events: none;
 }
 
-/* Rows */
-.data-table tbody tr, .tree-row, .rank-ladder tr, .mini-table tbody tr { transition: background-color var(--ease); }
-.data-table tbody tr:hover { background: rgb(37 99 235 / 0.07); }
-.data-table tbody tr:hover td .link { text-decoration-thickness: 2px; }
-.tree-row:hover { background: rgb(37 99 235 / 0.07); }
-.rank-ladder tr:hover, .mini-table tbody tr:hover { background: var(--surface-2); }
-.quality-strip a:hover, .tile-cta { text-decoration: none; }
-
-/* Sidebar */
-.app-nav-item, .app-subnav a, .project-switcher, .brand { transition: background-color var(--ease), color var(--ease), border-color var(--ease); }
-.app-nav-item.disabled:hover { background: rgb(255 255 255 / 0.03); color: #c2cfdd; }
-.app-subnav a:hover { background: rgb(255 255 255 / 0.04); }
-.brand:hover { color: #fff; }
-.section-nav a { transition: color var(--ease), border-color var(--ease); }
-.section-nav a:hover { color: var(--accent); }
-
-/* Detail panel and map */
-.drawer-nav button:hover:not(:disabled) { background: var(--accent-soft); }
-.map-pin { transition: r var(--ease); }
-.map-placeholder svg:hover .map-pin { r: 7; }
-
-@media (prefers-reduced-motion: reduce) {
-  * { transition-duration: 0ms !important; }
-  .tile:hover, .matrix-cell:hover, .tile:hover .tile-cta { transform: none !important; }
+/* Custom range slider styling */
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #0d9488;
+  cursor: pointer;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
 }
 
-/* ---------- Scrollbars: match the grey theme (dark inside the sidebar) ---------- */
-:root { --scroll-track: var(--bg); --scroll-thumb: #a3a7b0; --scroll-thumb-hover: #858a94; }
-html, .drawer, .table-scroll, .multiselect-menu { scrollbar-color: var(--scroll-thumb) var(--scroll-track); scrollbar-width: thin; }
-.app-sidebar { scrollbar-color: #2f4766 var(--side-bg); scrollbar-width: thin; }
-::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-track { background: var(--scroll-track); }
+input[type="range"]::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #0d9488;
+  cursor: pointer;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+/* Custom scrollbars for data tables and drawers */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+
 ::-webkit-scrollbar-thumb {
-  background: var(--scroll-thumb); border-radius: 999px; border: 2px solid var(--scroll-track);
+  background: #cbd5e1;
+  border-radius: 3px;
 }
-::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); }
-::-webkit-scrollbar-corner { background: var(--scroll-track); }
-.app-sidebar::-webkit-scrollbar-track { background: var(--side-bg); }
-.app-sidebar::-webkit-scrollbar-thumb { background: #2f4766; border-color: var(--side-bg); }
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
