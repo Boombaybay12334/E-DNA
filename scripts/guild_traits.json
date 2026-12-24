@@ -1,0 +1,79 @@
+{
+  "soil": {
+    "genera": {
+      "Rhizophagus": "Symbiotroph",
+      "Glomus": "Symbiotroph",
+      "Funneliformis": "Symbiotroph",
+      "Claroideoglomus": "Symbiotroph",
+      "Amanita": "Symbiotroph",
+      "Boletus": "Symbiotroph",
+      "Suillus": "Symbiotroph",
+      "Fusarium": "Pathotroph",
+      "Verticillium": "Pathotroph",
+      "Alternaria": "Pathotroph",
+      "Pythium": "Pathotroph",
+      "Phytophthora": "Pathotroph",
+      "Botrytis": "Pathotroph",
+      "Trichoderma": "Saprotroph",
+      "Agaricus": "Saprotroph",
+      "Aspergillus": "Saprotroph",
+      "Penicillium": "Saprotroph",
+      "Mortierella": "Saprotroph",
+      "Mucor": "Saprotroph"
+    },
+    "families": {
+      "Glomeraceae": "Symbiotroph",
+      "Amanitaceae": "Symbiotroph",
+      "Boletaceae": "Symbiotroph",
+      "Suillaceae": "Symbiotroph",
+      "Nectriaceae": "Pathotroph",
+      "Plectosphaerellaceae": "Pathotroph",
+      "Pleosporaceae": "Pathotroph",
+      "Pythiaceae": "Pathotroph",
+      "Hypocreaceae": "Saprotroph",
+      "Agaricaceae": "Saprotroph",
+      "Aspergillaceae": "Saprotroph",
+      "Mortierellaceae": "Saprotroph",
+      "Mucoraceae": "Saprotroph"
+    }
+  },
+  "aquatic": {
+    "genera": {
+      "Carcharodon": "Apex Predator",
+      "Orcinus": "Apex Predator",
+      "Thunnus": "Apex Predator",
+      "Xiphias": "Apex Predator",
+      "Gadus": "Mesopredator",
+      "Somniosus": "Mesopredator",
+      "Pollachius": "Mesopredator",
+      "Perca": "Mesopredator",
+      "Salmo": "Mesopredator",
+      "Clupea": "Planktivore",
+      "Scomber": "Planktivore",
+      "Engraulis": "Planktivore",
+      "Sprattus": "Planktivore",
+      "Calanus": "Planktivore",
+      "Homarus": "Benthic Scavenger",
+      "Cancer": "Benthic Scavenger",
+      "Pleuronectes": "Benthic Scavenger",
+      "Mytilus": "Benthic Scavenger",
+      "Arenicola": "Benthic Scavenger"
+    },
+    "families": {
+      "Lamnidae": "Apex Predator",
+      "Delphinidae": "Apex Predator",
+      "Scombridae": "Apex Predator",
+      "Gadidae": "Mesopredator",
+      "Somniosidae": "Mesopredator",
+      "Salmonidae": "Mesopredator",
+      "Clupeidae": "Planktivore",
+      "Engraulidae": "Planktivore",
+      "Calanidae": "Planktivore",
+      "Nephropidae": "Benthic Scavenger",
+      "Cancridae": "Benthic Scavenger",
+      "Pleuronectidae": "Benthic Scavenger",
+      "Mytilidae": "Benthic Scavenger"
+    }
+  }
+}
+
